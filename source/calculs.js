@@ -78,10 +78,11 @@ const Calculs = (() => {
   }
 
   /* « 12,50 », « 1 234.5 » ou « 65,38 + 120,49 » donnent des centimes ; null si illisible. */
+  /* « 45,50 », « 12+3,5 », « 1 234,56 », « 1.234,56 » ; « 1.234 » vaut mille deux cent trente-quatre. Au-delà de dix millions : refusé. */
   function lireMontant(txt) {
-    const s = String(txt).replace(/[\s\u00a0\u202f€]/g, '').replace(/,/g, '.').replace(/−/g, '-');
-    if (!/^-?\d*\.?\d+([+-]\d*\.?\d+)*$/.test(s.replace(/\.(?=[+-]|$)/g, ''))) return null;
-    return (s.match(/[+-]?[\d.]+/g) || []).reduce((a, x) => a + Math.round(parseFloat(x) * 100), 0);
+    const s = String(txt).replace(/[\s\u00a0\u202f€]/g, '').replace(/−/g, '-'); if (!/^[+-]?[\d.,]+([+-][\d.,]+)*$/.test(s)) return null; let t = 0;
+    for (const x of s.match(/[+-]?[\d.,]+/g)) { let v = x.replace(/^[+-]/, ''); if (/^\d{1,3}(\.\d{3})+(,\d*)?$/.test(v)) v = v.replace(/\./g, ''); v = v.replace(',', '.'); if (!/^(\d+\.?\d*|\.\d+)$/.test(v)) return null; t += (x[0] === '-' ? -1 : 1) * Math.round(parseFloat(v) * 100); }
+    return Math.abs(t) >= 1e9 ? null : t;
   }
   return { TYPES, iso, date, plusJours, plusMois, memeJour, bornes, periodeDe, solde, soldeBanque, courbe, opsDe, reel, totaux, epargnePar, lireMontant, effet };
 })();

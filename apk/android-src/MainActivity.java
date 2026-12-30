@@ -61,6 +61,12 @@ public class MainActivity extends BridgeActivity {
     }
 
     private boolean ecrire(Uri fichier) {
+        // Android a pu fermer l'appli pendant le choix du dossier : ne pas laisser un fichier vide
+        if (aEcrire == null || fichier == null) {
+            try { android.provider.DocumentsContract.deleteDocument(getContentResolver(), fichier); } catch (Exception ignore) { }
+            Toast.makeText(this, "Enregistrement interrompu. Recommencez.", Toast.LENGTH_LONG).show();
+            return false;
+        }
         String m;
         boolean ok = false;
         try (OutputStream s = getContentResolver().openOutputStream(fichier, "wt")) {

@@ -25,7 +25,7 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .nf { position: relative; white-space: nowrap; } number-flow { line-height: 1; --number-flow-mask-height: .12em; }
 h1 { font-size: 30px; line-height: 1.15; font-weight: 750; letter-spacing: -.03em; } h1 small { display: block; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--encre-2); margin-top: 5px; } #vue > h1 { font-size: 23px; margin: 34px 0 14px; }
 h2 { font-size: 16px; font-weight: 680; letter-spacing: -.01em; margin-bottom: 12px; display: flex; justify-content: space-between; gap: 8px; } h2 em { font-style: normal; color: var(--a); }
-.neg { color: var(--neg); } .bon { color: var(--bon); } .zero { font-style: normal; color: color-mix(in srgb, var(--encre-2) 75%, transparent); } .aide { color: var(--encre-2); font-size: 14px; max-width: 80ch; margin: 4px 0 10px; }
+.neg { color: var(--neg); } .bon { color: var(--bon); } .zero { font-style: normal; color: var(--encre-2); } .aide { color: var(--encre-2); font-size: 14px; max-width: 80ch; margin: 4px 0 10px; }
 
 /* Barre latérale */
 #lat { grid-row: 1 / 3; position: sticky; top: 0; height: 100vh; background: var(--carte); border-right: 1px solid var(--filet); padding: 20px 14px 16px; display: flex; flex-direction: column; z-index: 21; }
@@ -99,6 +99,20 @@ dialog { border: 0; border-radius: 20px; padding: 24px; background: var(--carte)
 .depart .b + .b { margin-top: 0; }
 @media (max-width: 700px) { .mois button, .annees button { flex: none; } #haut { flex-wrap: nowrap; } .annees { flex: 0 1 auto; scrollbar-width: none; } .cherche { margin-left: auto; width: 40px; } .outils { margin: 0; gap: 0; } .outils .ib { width: 32px; } .outils .b { margin-left: 4px; } }
 @media (max-width: 700px) { .outils, .outils .b { flex: none; } }
+@media (max-width: 1080px) { .onglets a { flex: none; } }
+.danger { color: var(--neg) !important; }
+@media print { #avis { display: none; } }
+/* Téléphone : chaque transaction devient une carte, la saisie tient dans la largeur */
+@media (max-width: 760px) {
+  .defile:has(> .tr) { max-height: none; overflow: visible; } .tr, .tr tbody { display: block; min-width: 0; } .tr thead { display: none; }
+  .tr tbody tr:not(.edit) { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 36px; align-items: center; gap: 2px 8px; padding: 11px 6px 11px 14px; border-bottom: 1px solid var(--filet); } .tr tbody tr:last-child { border-bottom: 0; }
+  .tr tbody tr:not(.edit) td { border: 0; padding: 0 !important; width: auto; background: none !important; } .tr tr:not(.edit) td:nth-child(1) { grid-area: 1 / 1 / 3; } .tr tr:not(.edit) td:nth-child(5) { grid-area: 1 / 2; white-space: normal; } .tr tr:not(.edit) td:nth-child(3) { grid-area: 1 / 3; font-size: 16px; } .tr tr:not(.edit) td:nth-child(9) { grid-area: 1 / 4 / 3; } .tr tr:not(.edit) td:nth-child(2) { grid-area: 2 / 2; font-size: 14px; color: var(--encre-2); } .tr tr:not(.edit) td:nth-child(4) { grid-area: 2 / 3; text-align: right; }
+  .tr tr:not(.edit) td:is(:nth-child(6), :nth-child(7)) { display: none; } .tr tr:not(.edit) td:nth-child(8) { grid-area: 3 / 2 / 4 / 4; font-size: 14px; } .tr tr:not(.edit) td:nth-child(8):empty { display: none; } .tr .av, .tr .mod { display: none; } .tr .puce { padding: 1px 8px; font-size: 13px; } .tr .sup { width: 36px; height: 40px; } .tr input[type=checkbox] { width: 26px; height: 26px; }
+  .tr tr.edit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px; background: var(--doux); border-bottom: 1px solid var(--filet); } .defile:has(> .tr) .edit:first-child { border-radius: 17px 17px 0 0; } .tr .edit td { display: block; border: 0; padding: 0 !important; background: none; } .tr .edit td [data-l]:not([type=checkbox]) { width: 100% !important; min-width: 0 !important; min-height: 44px; }
+  .tr .edit td:nth-child(n+2):nth-child(-n+8)::before { display: block; font-size: 13px; font-weight: 600; color: var(--encre-2); margin-bottom: 3px; } .tr .edit td:nth-child(2)::before { content: "Date"; } .tr .edit td:nth-child(3)::before { content: "Montant"; } .tr .edit td:nth-child(4)::before { content: "Type"; } .tr .edit td:nth-child(5)::before { content: "Catégorie"; } .tr .edit td:nth-child(6)::before { content: "Depuis"; } .tr .edit td:nth-child(7)::before { content: "Vers"; } .tr .edit td:nth-child(8)::before { content: "Description"; }
+  .tr .edit td:nth-child(3) { order: -2; } .tr .edit td:nth-child(2) { order: -1; } .tr .edit td:nth-child(8) { grid-column: 1 / 3; white-space: normal; } .tr .edit td:nth-child(1) { order: 8; display: flex; align-items: center; gap: 10px; } .tr .edit td:nth-child(1)::after { content: "Passée en banque"; font-size: 14px; font-weight: 600; }
+  .tr .edit .act { order: 9; display: flex; gap: 8px; padding: 0 !important; } .tr .edit .act .b { flex: 1; width: auto; min-height: 46px; font-size: 0; } .tr .edit .act .b::after { content: attr(aria-label); font-size: 15px; } .tr .edit .act .ib { width: 46px; height: 46px; }
+}
 </style>
 </head>
 <body>
@@ -289,10 +303,11 @@ const Calculs = (() => {
   }
 
   /* « 12,50 », « 1 234.5 » ou « 65,38 + 120,49 » donnent des centimes ; null si illisible. */
+  /* « 45,50 », « 12+3,5 », « 1 234,56 », « 1.234,56 » ; « 1.234 » vaut mille deux cent trente-quatre. Au-delà de dix millions : refusé. */
   function lireMontant(txt) {
-    const s = String(txt).replace(/[\s\u00a0\u202f€]/g, '').replace(/,/g, '.').replace(/−/g, '-');
-    if (!/^-?\d*\.?\d+([+-]\d*\.?\d+)*$/.test(s.replace(/\.(?=[+-]|$)/g, ''))) return null;
-    return (s.match(/[+-]?[\d.]+/g) || []).reduce((a, x) => a + Math.round(parseFloat(x) * 100), 0);
+    const s = String(txt).replace(/[\s\u00a0\u202f€]/g, '').replace(/−/g, '-'); if (!/^[+-]?[\d.,]+([+-][\d.,]+)*$/.test(s)) return null; let t = 0;
+    for (const x of s.match(/[+-]?[\d.,]+/g)) { let v = x.replace(/^[+-]/, ''); if (/^\d{1,3}(\.\d{3})+(,\d*)?$/.test(v)) v = v.replace(/\./g, ''); v = v.replace(',', '.'); if (!/^(\d+\.?\d*|\.\d+)$/.test(v)) return null; t += (x[0] === '-' ? -1 : 1) * Math.round(parseFloat(v) * 100); }
+    return Math.abs(t) >= 1e9 ? null : t;
   }
   return { TYPES, iso, date, plusJours, plusMois, memeJour, bornes, periodeDe, solde, soldeBanque, courbe, opsDe, reel, totaux, epargnePar, lireMontant, effet };
 })();
@@ -412,6 +427,7 @@ const SOURCE = ('<!DOCTYPE html>\n' + document.documentElement.outerHTML).replac
 {
 const APPLI = window.AndroidBudget, LIEU = APPLI ? "dans l'appli" : 'dans ce navigateur', DEPOT = 'almeldawy/zenbudget';
 const C = Calculs, CLE = 'budget-planner-hors-ligne';
+const TACTILE = !!APPLI || matchMedia('(pointer: coarse)').matches, ANNULER = TACTILE ? 'La flèche en haut annule.' : 'Ctrl+Z pour annuler.';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ech = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -437,8 +453,25 @@ const COULEURS = { ocean: 'Océan', menthe: 'Menthe', corail: 'Corail', violet: 
 const ONGLETS = [['budget', 'Budget'], ['transactions', 'Transactions'], ['previsionnel', 'Prévisionnel'], ['epargnes', 'Épargnes'], ['credits', 'Crédits et dettes'], ['memo', 'Mémo'], ['parametres', 'Paramètres']];
 
 /* ---------- Données : la version la plus récente entre ce fichier et le navigateur ---------- */
-let D = JSON.parse($('#donnees').textContent), local = true;
-try { const t = localStorage.getItem(CLE); if (t) { const x = JSON.parse(t); if (x.v === 1 && x.enregistre > D.enregistre) D = x; } } catch { local = false; }
+/* Tout ce qui vient d'un fichier ou du navigateur est relu champ par champ : rien d'inattendu n'arrive à l'écran, et un fichier abîmé est refusé avant de remplacer quoi que ce soit */
+const REF = /^[\w-]{1,60}$/, JOUR = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const ent = v => Number.isFinite(v) ? Math.round(v) : 0, entN = v => Number.isFinite(v) ? Math.round(v) : null, txt = v => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, 500) : '', liste = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [], ref = v => REF.test(v) ? String(v) : '';
+const dico = (o, f0) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => REF.test(k) && k !== '__proto__').map(([k, v]) => [k, f0(v)]));
+function anneeSure(y) {
+  if (!y || !JOUR.test(y.debut) || !Array.isArray(y.cats) || !Array.isArray(y.ops) || !Array.isArray(y.comptes)) throw Error('année illisible');
+  const cats = liste(y.cats).filter(c => ref(c.id) && 'RFDE'.includes(c.type) && c.type.length === 1).map(c => ({ id: ref(c.id), type: c.type, nom: txt(c.nom) || 'Sans nom', credit: !!c.credit })), comptes = liste(y.comptes).filter(c => ref(c.id)).map(c => ({ id: ref(c.id), nom: txt(c.nom) || 'Sans nom', epargne: !!c.epargne, solde: ent(c.solde) }));
+  if (!comptes.length) throw Error('aucun compte'); const vus = new Set();
+  return { debut: y.debut, avant: !!y.avant, cats, comptes, epargneDepart: liste(y.epargneDepart).map(e => ({ m: ent(e.m), c: ref(e.c), compte: ref(e.compte) })), memo: Array.from({ length: 12 }, (_, i) => liste(y.memo?.[i]).map(x => ({ ok: !!x.ok, t: txt(x.t), m: entN(x.m) }))), prevu: dico(y.prevu, l => Array.from({ length: 12 }, (_, i) => ent(l?.[i]))), soldesMois: Array.from({ length: 12 }, (_, i) => entN(y.soldesMois?.[i])),
+    ops: liste(y.ops).filter(o => JOUR.test(o.d) && Object.hasOwn(TYPES, o.t)).map(o => { let id = ref(o.id); if (!id || vus.has(id)) id = nid(); vus.add(id); return { id, ok: !!o.ok, d: o.d, m: entN(o.m), t: o.t, c: ref(o.c), de: ref(o.de), vers: ref(o.vers), n: txt(o.n) }; }), objectifs: dico(y.objectifs, ent), credits: dico(y.credits, c => dico(c, v => Number.isFinite(v) ? v : 0)) };
+}
+function sures(x) {
+  if (!x || x.v !== 1 || !x.annees) throw Error('format inconnu'); const annees = Object.fromEntries(Object.entries(x.annees).filter(([a]) => /^\d{4}$/.test(a)).map(([a, y]) => [a, anneeSure(y)])), l = Object.keys(annees);
+  return { v: 1, enregistre: Math.min(ent(x.enregistre), Date.now()), annee: annees[x.annee] ? String(x.annee) : l[0] || '', couleur: Object.hasOwn(COULEURS, x.couleur) ? x.couleur : 'ocean', theme: ['auto', 'clair', 'sombre'].includes(x.theme) ? x.theme : 'auto', zeros: !!x.zeros, annees };
+}
+let D, local = true, lu = null; // lu : dernier contenu du navigateur vu par cette fenêtre
+try { D = sures(JSON.parse($('#donnees').textContent)); } catch { D = { v: 1, enregistre: 0, annee: '', couleur: 'ocean', theme: 'auto', zeros: false, annees: {} }; }
+try { lu = localStorage.getItem(CLE); } catch { local = false; }
+if (lu) try { const x = sures(JSON.parse(lu)); if (x.enregistre > D.enregistre && Object.keys(x.annees).length) D = x; } catch { try { localStorage.setItem(CLE + '-abime', lu); } catch { /* plein */ } }
 /* Première ouverture sans données : une année vide avec des catégories courantes */
 function vierge() {
   const g = { R: ['Salaire', 'Allocations', 'Remboursements de santé', 'Autres revenus'], F: ['Loyer', 'Électricité', 'Assurances', 'Transports', 'Internet et téléphone', 'Courses', 'École'], D: ['Santé', 'Vêtements', 'Voiture', 'Maison', 'Restaurant', 'Cadeaux', 'Divers'], E: ['Imprévus', 'Projets'] }, an = String(new Date().getFullYear());
@@ -446,18 +479,29 @@ function vierge() {
 }
 if (!Object.keys(D.annees).length) vierge();
 let ecrit = D.enregistre, poignee = null, passe = [], futur = [];
-let Y, onglet = 'budget', mois = 0, f = { q: '', t: '', c: '', cp: '', etat: '' }, edite = null, saisie = null, compteEp = '';
-const photo = () => JSON.stringify([D.annee, D.annees[D.annee]]);
+let Y, onglet = 'budget', mois = 0, f = { q: '', t: '', c: '', cp: '', etat: '' }, edite = null, saisie = null, brouillon = null, compteEp = '';
+const photo = (...l) => JSON.stringify([D.annee, (l.length ? l : [D.annee]).map(a => [a, D.annees[a] ?? null]), !!D.vierge]);
+const noter = (...l) => { passe.push(photo(...l)); if (passe.length > 60) passe.shift(); futur = []; };
 let avantPhoto;
 function garder() {
   D.enregistre = Date.now();
-  try { localStorage.setItem(CLE, JSON.stringify(D)); local = true; } catch { local = false; }
+  try { const t = JSON.stringify(D); localStorage.setItem(CLE, t); lu = t; local = true; } catch { local = false; }
   etatFichier();
 }
 function change(rendu = true) { // chaque modification peut être annulée
   const n = photo(); if (n !== avantPhoto) { delete D.vierge; passe.push(avantPhoto); if (passe.length > 60) passe.shift(); futur = []; avantPhoto = n; } garder(); if (rendu) rendre(); else boutons();
 }
-function voyager(de, vers) { if (!de.length) return; vers.push(photo()); const [a, y] = JSON.parse(de.pop()); D.annees[a] = y; ouvrirAnnee(a, false); avantPhoto = photo(); edite = null; garder(); rendre(); }
+function voyager(de, vers) {
+  if (!de.length) return; const [an, l, vide] = JSON.parse(de.pop()), avant = D.annee; vers.push(photo(...l.map(x => x[0]))); for (const [a, y] of l) if (y) D.annees[a] = y; else delete D.annees[a];
+  if (vide) D.vierge = true; else delete D.vierge; if (edite) { edite = null; saisie = brouillon; } brouillon = null; ouvrirAnnee(D.annees[an] ? an : Object.keys(D.annees).sort().at(-1), false); if (D.annee !== avant) saisie = null; avantPhoto = photo(); garder(); rendre();
+}
+/* Une autre fenêtre a enregistré : on reprend sa version, en restant sur la même année et sans toucher au champ en cours */
+function relire() {
+  let t; try { t = localStorage.getItem(CLE); } catch { return; } if (!t || t === lu) return; lu = t; let x; try { x = sures(JSON.parse(t)); } catch { return; } if (x.enregistre <= D.enregistre || !Object.keys(x.annees).length) return;
+  const an = D.annee, e = document.activeElement, tape = e?.dataset?.b && e.type === 'text' && e.value !== e.defaultValue ? e.value : null; D = x; delete D.vierge; if (D.annees[an]) D.annee = an; passe = []; futur = []; if (edite && !D.annees[D.annee].ops.some(o => o.id === edite)) { edite = null; saisie = brouillon; brouillon = null; }
+  if (D.annee !== an) saisie = brouillon = edite = null; ouvrirAnnee(D.annee, false); avantPhoto = photo(); theme(); rendre(); if (tape !== null && document.activeElement?.dataset?.b) document.activeElement.value = tape;
+}
+addEventListener('storage', e => { if (e.key === CLE) relire(); }); addEventListener('focus', relire); document.addEventListener('visibilitychange', () => document.hidden || relire());
 
 /* ---------- Calculs d'une année ---------- */
 const per = i => ({ debut: C.memeJour(Y.debut, i), fin: C.plusJours(C.memeJour(Y.debut, i + 1), -1) });
@@ -508,20 +552,27 @@ function etatFichier() {
 function boutons() { const a = $('[data-a=annuler]'), r = $('[data-a=refaire]'); if (a) { a.disabled = !passe.length; r.disabled = !futur.length; } etatFichier(); }
 function theme() { setTimeout(() => graphes.length && rendre()); const s = D.theme === 'sombre' || (D.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = s ? 'dark' : 'light'; document.documentElement.dataset.couleur = D.couleur; APPLI?.couleur(coul('--fond'), s); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
+/* Redessiner pendant un appui ferait perdre le clic : on attend que le doigt ou la souris se relève */
+let appui = false, attend = false, dessine = false; // dessine : un champ retiré de la page envoie encore sa valeur, à ignorer
+document.addEventListener('pointerdown', () => { appui = true; }, true);
+for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, () => setTimeout(() => { appui = false; if (attend) bientot(); }), true);
+function bientot() { const e = document.activeElement; attend = true; if (appui) return; if (e?.localName === 'select' && e.closest('#vue')) return e.addEventListener('blur', () => setTimeout(() => attend && bientot()), { once: true }); rendre(); }
+/* Retrouve après le rendu l'élément qui avait le curseur */
+function repere(e) { if (!e?.closest?.('#lat, #haut, #vue')) return null; const a = ['data-f', 'data-b', 'data-fi', 'data-l', 'data-a', 'data-q', 'data-v', 'href'].filter(n => e.hasAttribute(n)).map(n => `[${n}="${CSS.escape(e.getAttribute(n))}"]`).join(''), l = e.closest('tr[data-id]'); return a ? (l && !l.matches('.edit') ? `tr[data-id="${CSS.escape(l.dataset.id)}"] ` : '') + e.localName + a : null; }
 function rendre() {
-  const y = scrollY, x = $('.defile')?.scrollLeft, act = document.activeElement?.dataset?.f, pos = act && document.activeElement.selectionStart;
+  attend = false; const y = scrollY, x = $('.defile')?.scrollLeft, act = repere(document.activeElement), pos = act && document.activeElement.selectionStart;
   $('#lat').innerHTML = `<div class="marque"><i>${ic(I.budget)}</i>Budget Planner</div><nav class="onglets" aria-label="Onglets"><span class="pastille"></span>${ONGLETS.map(([k, n]) => `<a href="#${k}" ${k === onglet ? 'aria-current="page"' : ''}>${ic(I[k])}${n}</a>`).join('')}</nav>
     <div class="pied"><p id="etat" role="status"></p><button class="b" data-a="enregistrer" title="Ctrl+S">${ic(I.save)}Enregistrer</button></div>`;
   $('#haut').innerHTML = `<nav class="annees" aria-label="Année">${Object.keys(D.annees).sort().map(a => `<button data-a="annee" data-v="${ech(a)}" aria-pressed="${a === D.annee}">${ech(a)}</button>`).join('')}</nav>
     <button class="cherche" data-a="palette">${ic(I.cherche)}<span>Aller à, chercher…</span><kbd>Ctrl K</kbd></button>
     <div class="outils"><button class="ib" data-a="annuler" title="Annuler (Ctrl+Z)" aria-label="Annuler">${ic(I.annuler)}</button><button class="ib" data-a="refaire" title="Rétablir (Ctrl+Y)" aria-label="Rétablir">${ic(I.refaire)}</button><button class="b" data-a="nouvelle">${ic(I.plus)}Transaction</button></div>`;
   graphes.splice(0).forEach(g => g.dispose());
-  $('#vue').innerHTML = (D.vierge ? `<section class="bloc depart"><div><h2>Commencez par vos données</h2><p>Ce que vous ouvrez ici reste ${LIEU}. Rien n'est envoyé sur internet.</p></div><button class="b" data-a="ouvrirFichier">Ouvrir mon fichier .html</button><button class="b s" data-a="importer">Importer un classeur .xlsx</button></section>` : '') + { parametres, memo, previsionnel, transactions, budget, epargnes, credits }[onglet](); boutons();
+  dessine = true; $('#vue').innerHTML = (D.vierge ? `<section class="bloc depart"><div><h2>Commencez par vos données</h2><p>Ce que vous ouvrez ici reste ${LIEU}. Rien n'est envoyé sur internet.</p></div><button class="b" data-a="ouvrirFichier">Ouvrir mon fichier .html</button><button class="b s" data-a="importer">Importer un classeur .xlsx</button></section>` : '') + { parametres, memo, previsionnel, transactions, budget, epargnes, credits }[onglet](); dessine = false; boutons();
   for (const z of $$('.mois, .annees')) { const b = $('[aria-pressed=true]', z); if (b) z.scrollLeft = b.offsetLeft - z.offsetLeft - z.clientWidth / 2 + b.offsetWidth / 2; }
   chiffres(); pastille(); if (onglet === 'budget') { courbe(); flux(); } if (onglet === 'epargnes') evolution(); if (onglet === 'credits') desendetter();
   if (neufVue) { neufVue = false; entree(); }
   scrollTo(0, y); if (x && $('.defile')) $('.defile').scrollLeft = x;
-  if (act) { const e = $(`[data-f="${CSS.escape(act)}"]`); if (e) { e.focus({ preventScroll: true }); try { if (e.type === 'text' || e.type === 'search') e.setSelectionRange(pos, pos); } catch { /* champ sans curseur */ } } }
+  if (act) { const e = $(act); if (e) { e.focus({ preventScroll: true }); try { if (e.type === 'text' || e.type === 'search') e.setSelectionRange(pos, pos); } catch { /* champ sans curseur */ } } }
 }
 const choixMois = annuel => `<div class="mois${annuel ? '' : ''}" role="group" aria-label="Période">${Array.from({ length: annuel ? 13 : 12 }, (_, i) => `<button data-a="mois" data-v="${i}" aria-pressed="${mois === i}">${i === 12 ? 'Année' : court(i)}</button>`).join('')}</div>`;
 const periode = i => i === 12 ? `Du ${jma(Y.debut)} au ${jma(finAn())}` : `Du ${jma(per(i).debut)} au ${jma(per(i).fin)}`;
@@ -542,9 +593,9 @@ function parametres() {
     <section class="bloc"><h2>Affectation des épargnes de départ</h2><table><thead><tr><th class="n">Montant</th><th>Catégorie</th><th>Sur le compte</th><th></th></tr></thead><tbody>${Y.epargneDepart.map((e, i) => `<tr><td class="n">${champ(`epargneDepart.${i}.m`, e.m, 'eur', 'aria-label="Montant"')}</td><td><select data-b="epargneDepart.${i}.c" aria-label="Catégorie">${optCats('E', e.c)}</select></td><td><select data-b="epargneDepart.${i}.compte" aria-label="Compte">${optCpt(e.compte)}</select></td><td>${suppr('affect', i, 'cette affectation')}</td></tr>`).join('')}</tbody></table>${Y.cats.some(c => c.type === 'E') ? `<button class="lien" data-a="plusAffect">${ic(I.plus)}Ajouter une affectation</button>` : ''}</section></div>
     <h1>Mes catégories de budget</h1><div class="grille p-cats">${['R', 'E', 'F', 'D'].map(t => `<section class="bloc c-${t}"><h2>${TITRES[t]}</h2>${t === 'F' ? '<p class="aide">La case marque un crédit.</p>' : ''}<ul class="cats">${Y.cats.map((c, i) => c.type !== t ? '' : `<li>${t === 'F' ? cocher(`cats.${i}.credit`, c.credit, `${c.nom} est un crédit`) : ''}${champ(`cats.${i}.nom`, c.nom, 'txt', 'aria-label="Nom de la catégorie"')}${suppr('cat', c.id, c.nom)}</li>`).join('')}</ul><button class="lien" data-a="plusCat" data-v="${t}">${ic(I.plus)}Ajouter</button></section>`).join('')}</div>
     <h1>Fichier et affichage</h1><div class="grille p3"><section class="bloc"><h2>Couleur</h2><div class="teintes">${Object.entries(COULEURS).map(([k, n]) => `<button data-a="couleur" data-v="${k}" data-couleur="${k}" aria-pressed="${D.couleur === k}"><i></i>${n}</button>`).join('')}</div>
-      <label class="lg">Thème<select data-a="theme">${opt('auto', "Comme l'ordinateur", D.theme)}${opt('clair', 'Clair', D.theme)}${opt('sombre', 'Sombre', D.theme)}</select></label></section>
-    <section class="bloc"><h2>Années</h2><p class="aide">Une nouvelle année reprend les catégories, le prévisionnel, le mémo et les soldes de fin de la dernière année.</p><button class="b s" data-a="nouvelleAnnee">Créer ${+ans.at(-1) + 1}</button> <button class="b s" data-a="importer">Importer un classeur .xlsx</button><p class="aide">L'import remplace l'année du classeur choisi.</p></section>
-    <section class="bloc"><h2>Sauvegarde</h2><p class="aide">Vos changements restent ${LIEU}. « Enregistrer le fichier » les écrit dans une copie du fichier, à garder ou à déplacer sur un autre ordinateur.</p><button class="b s" data-a="ouvrirFichier">Ouvrir un fichier .html</button> <button class="b s" data-a="csv">Exporter ${ech(D.annee)} en .csv</button>${window.APP_VERSION ? ` <button class="b s" data-a="version">Version 1.${+window.APP_VERSION}, chercher une mise à jour</button>` : ''}</section></div>`;
+      <label class="lg">Thème<select data-a="theme">${opt('auto', "Comme l'appareil", D.theme)}${opt('clair', 'Clair', D.theme)}${opt('sombre', 'Sombre', D.theme)}</select></label></section>
+    <section class="bloc"><h2>Années</h2><p class="aide">Une nouvelle année reprend les catégories, le prévisionnel, le mémo et les soldes de fin de la dernière année.</p><button class="b s" data-a="nouvelleAnnee">Créer ${+ans.at(-1) + 1}</button> <button class="b s" data-a="importer">Importer un classeur .xlsx</button><p class="aide">L'import remplace l'année du classeur choisi.</p>${ans.length > 1 ? `<button class="b s danger" data-a="oterAnnee">Supprimer ${ech(D.annee)}</button>` : ''}</section>
+    <section class="bloc"><h2>Sauvegarde</h2><p class="aide">Vos changements restent ${LIEU}. « Enregistrer le fichier » les écrit dans une copie du fichier, à garder ou à ouvrir sur un autre appareil.</p><button class="b s" data-a="ouvrirFichier">Ouvrir un fichier .html</button> <button class="b s" data-a="csv">Exporter ${ech(D.annee)} en .csv</button>${window.APP_VERSION ? ` <button class="b s" data-a="version">Version 1.${+window.APP_VERSION}, chercher une mise à jour</button>` : ''}</section></div>`;
 }
 const suppr = (quoi, id, nom) => `<button class="ib sup" data-a="supprimer" data-q="${quoi}" data-v="${ech(id)}" aria-label="Supprimer ${ech(nom)}" title="Supprimer">${ic(I.x)}</button>`;
 
@@ -558,7 +609,7 @@ function previsionnel() {
   const ms = [...Array(12).keys()], r = {}; for (const t of 'RFDE') r[t] = ms.map(m => totP(t, m));
   const depart = ms.map(m => Y.soldesMois[m] ?? 0), dispo = ms.map(m => depart[m] + r.R[m] - r.F[m] - r.D[m] - r.E[m]), S = a => a.reduce((x, y) => x + y, 0), ici = m => m === mois ? ' class="ici"' : '';
   const rang = (n, v, tot, aide) => `<tr class="tt"><th${aide ? ` title="${aide}"` : ''}>${n}</th>${v.map((x, m) => `<td${ici(m)}>${typeof x === 'string' ? x : M(x)}</td>`).join('')}<td>${tot}</td></tr>`;
-  return `<header class="tete"><h1>Prévisionnel ${ech(D.annee)}</h1></header><p class="aide">Entrée descend d'une ligne. Ctrl + Entrée recopie le montant jusqu'à la fin de l'année.</p><div class="defile"><table class="prev"><thead><tr><th>Catégorie</th>${ms.map(m => `<th class="n${m === mois ? ' ici' : ''}">${nomMois(m)}</th>`).join('')}<th class="n">Total annuel</th></tr></thead><tbody>
+  return `<header class="tete"><h1>Prévisionnel ${ech(D.annee)}</h1></header><p class="aide">${TACTILE ? 'Touchez un montant pour le changer. Le tableau défile vers la droite.' : "Entrée descend d'une ligne. Ctrl + Entrée recopie le montant jusqu'à la fin de l'année."}</p><div class="defile"><table class="prev"><thead><tr><th>Catégorie</th>${ms.map(m => `<th class="n${m === mois ? ' ici' : ''}">${nomMois(m)}</th>`).join('')}<th class="n">Total annuel</th></tr></thead><tbody>
     <tr><th>Solde de début de mois</th>${ms.map(m => `<td${ici(m)}>${champ(`soldesMois.${m}`, Y.soldesMois[m], 'eur', `data-g="s.${m}" placeholder="0,00" aria-label="Solde de début, ${nomMois(m)}"`)}</td>`).join('')}<td></td></tr>
     ${rang('Montant total disponible', dispo, '', 'Solde de début + revenus − factures − dépenses − épargnes')}${rang('Épargne de la période', r.E, M(S(r.E)))}${rang("Taux d'épargne", ms.map(m => r.R[m] ? pct(r.E[m] / r.R[m]) : '0 %'), S(r.R) ? pct(S(r.E) / S(r.R)) : '0 %')}
     ${['R', 'F', 'D', 'E'].map(t => `<tr class="sec t-${t}"><th>${TITRES[t]}</th>${r[t].map((x, m) => `<td${ici(m)}>${M(x)}</td>`).join('')}<td>${M(S(r[t]))}</td></tr>${Y.cats.filter(c => c.type === t).map(c => `<tr><th title="${ech(c.nom)}">${ech(c.nom)}</th>${ms.map(m => `<td${ici(m)}>${champ(`prevu.${c.id}.${m}`, Y.prevu[c.id]?.[m] || null, 'eur', `data-g="${c.id}.${m}" aria-label="${ech(c.nom)}, ${nomMois(m)}"`)}</td>`).join('')}<td>${M(prevuC(c.id, 12))}</td></tr>`).join('')}`).join('')}</tbody></table></div>`;
@@ -571,9 +622,9 @@ function comptesPour(o) { // comptes habituels selon le type
   const cc = Y.comptes[0]?.id || '', nom = cat(o.c)?.nom, ep = (Y.comptes.find(c => c.epargne && c.nom === nom) || Y.comptes.find(c => c.epargne))?.id || '';
   [o.de, o.vers] = { R: ['', cc], B: ['', cc], F: [cc, ''], D: [cc, ''], E: [cc, ep], X: [ep, cc], T: [cc, ep] }[o.t];
 }
-const lireLigne = z => { const v = k => $(`[data-l=${k}]`, z), o = saisie; o.ok = v('ok').checked; o.d = v('d').value; const t = v('m').value.trim(); o.m = t ? C.lireMontant(t) : null; o.faux = t && o.m === null; o.t = v('t').value; o.c = o.t === 'T' ? '' : v('c').value; o.de = v('de').value; o.vers = v('vers').value; o.n = v('n').value.trim(); return o; };
+const lireLigne = z => { const v = k => $(`[data-l=${k}]`, z), o = saisie; o.ok = v('ok').checked; o.d = v('d').value; const t = v('m').value.trim(); o.brut = t; o.m = t ? C.lireMontant(t) : null; o.faux = !!t && o.m === null; o.t = v('t').value; o.c = o.t === 'T' ? '' : v('c').value; o.de = v('de').value; o.vers = v('vers').value; o.n = v('n').value.trim(); return o; };
 function ligneEdit(o, nouv) {
-  return `<tr class="edit" data-id="${ech(o.id)}"><td><input type="checkbox" data-l="ok" ${o.ok ? 'checked' : ''} aria-label="Passée en banque"></td><td><input type="date" data-l="d" value="${o.d}" aria-label="Date"></td><td><input data-l="m" inputmode="decimal" class="num" value="${cm(o.m)}" placeholder="montant" aria-label="Montant" autocomplete="off"></td>
+  return `<tr class="edit" data-id="${ech(o.id)}"><td><input type="checkbox" data-l="ok" ${o.ok ? 'checked' : ''} aria-label="Passée en banque"></td><td><input type="date" data-l="d" value="${o.d}" aria-label="Date"></td><td><input data-l="m" inputmode="decimal" class="num" value="${ech(o.brut ?? cm(o.m))}" placeholder="montant" aria-label="Montant" autocomplete="off"></td>
     <td><select data-l="t" aria-label="Type">${Object.entries(TYPES).map(([k, n]) => opt(k, n, o.t)).join('')}</select></td><td><select data-l="c" aria-label="Catégorie" ${o.t === 'T' ? 'disabled' : ''}>${o.t === 'T' ? opt('', '', '') : optCats(CATDE[o.t], o.c, 'Choisir')}</select></td>
     <td><select data-l="de" aria-label="Depuis">${optCpt(o.de, 'Externe')}</select></td><td><select data-l="vers" aria-label="Vers">${optCpt(o.vers, 'Externe')}</select></td><td><input data-l="n" value="${ech(o.n)}" placeholder="description" aria-label="Description" autocomplete="off"></td>
     <td class="act"><button class="b carre" data-a="valider" title="${nouv ? 'Ajouter' : 'Valider'} (Entrée)" aria-label="${nouv ? 'Ajouter' : 'Valider'}">${ic(nouv ? I.plus : I.ok)}</button>${nouv ? '' : `<button class="ib" data-a="fermerLigne" aria-label="Ne pas modifier" title="Échap">${ic(I.x)}</button>`}</td></tr>`;
@@ -605,7 +656,7 @@ function budget() {
   const tab = t => { const l = Y.cats.filter(c => c.type === t && (D.zeros || prevuC(c.id, mois) || r[c.id])); return `<section class="bloc detail"><h2>${TITRES[t]}</h2><table><thead><tr><th>Catégorie</th><th class="n">Prévu</th><th class="n">Réel</th><th class="n">Écart</th></tr></thead><tbody><tr class="tt"><th>Total</th><td class="n">${M(P[t])}</td><td class="n">${M(R[t])}</td><td class="n">${M(ecart(t, P[t], R[t]))}</td></tr>${l.map(c => { const p = prevuC(c.id, mois), x = r[c.id] || 0; return `<tr><td><button class="nom" data-a="voirCat" data-v="${ech(c.id)}" title="Voir les transactions">${icCat(c.nom, t)}<span>${ech(c.nom)}<span class="mini">${barre(t, x, p)}</span></span></button></td><td class="n">${M(p)}</td><td class="n"><b>${M(x)}</b></td><td class="n">${M(ecart(t, p, x))}</td></tr>`; }).join('')}</tbody></table></section>`; };
   return `<header class="tete"><h1>${mois === 12 ? `Budget ${ech(D.annee)}` : nomMois(mois, true)} <small>${periode(mois)}</small></h1>${choixMois(true)}</header>
     <div class="grille tdb"><section class="bloc solde"><h2>${ech(cc?.nom || 'Compte')}</h2><strong class="geant">${nf('act', act)}</strong><p>en banque aujourd'hui</p>
-      <dl><div><dt>Solde réel à venir</dt><dd>${nf('ven', ven)}</dd></div><div><dt>Encore en attente</dt><dd>${eur(ven - act)}</dd><span class="sr">${eur(ven - act)} en attente</span></div><div><dt>Factures et dépenses</dt><dd>${nf('sor', sorties)}</dd></div></dl><div id="courbe" class="gr" role="img" aria-label="Solde du compte jour par jour"></div></section>
+      <dl><div><dt>Solde réel à venir</dt><dd>${nf('ven', ven)}</dd></div><div><dt>Encore en attente</dt><dd>${eur(ven - act)}</dd></div><div><dt>Factures et dépenses</dt><dd>${nf('sor', sorties)}</dd></div></dl><div id="courbe" class="gr" role="img" aria-label="Solde du compte jour par jour"></div></section>
     <section class="bloc bilan"><h2>Réel et prévu</h2>${['R', 'F', 'D', 'E'].map(t => `<div class="barre"><span>${TITRES[t]}</span><b>${nf('b' + t, R[t])}</b>${barre(t, R[t], P[t])}<small>${P[t] ? `prévu ${eur(P[t])}` : 'rien de prévu'}</small>${P[t] ? `<small class="${bon(t, P[t], R[t]) ? 'bon' : encours && 'RE'.includes(t) ? '' : 'neg'}">${bon(t, P[t], R[t]) ? 'dans le budget' : t === 'F' || t === 'D' ? `dépassé de ${eur(R[t] - P[t])}` : `${encours ? 'encore' : 'il manque'} ${eur(P[t] - R[t])}${encours ? ' à venir' : ''}`}</small>` : '<small></small>'}</div>`).join('')}
       <p class="cle ${ben < 0 ? 'perte' : ''}">${ic(ben < 0 ? I.bas : I.haut)}<strong>${nf('ben', ben)}</strong><span>${ben < 0 ? 'de perte' : 'de bénéfice'} sur la période</span></p></section></div>
     <section class="bloc"><h2>Où va l'argent</h2>${R.R > 0 || sorties > 0 ? `<div id="flux" class="gr" role="img" aria-label="Flux des revenus vers les factures, les dépenses et l'épargne ; les montants sont dans les tableaux"></div>` : '<p class="aide">Rien à montrer sur cette période : ajoutez des transactions.</p>'}</section>
@@ -671,19 +722,22 @@ function ecrire(e) {
 }
 function valider() {
   const z = $('tr.edit'), o = lireLigne(z), faute = (t, k) => { avis(t); $(`[data-l=${k}]`, z).focus(); };
-  if (o.faux) return faute('Montant illisible. Exemple : 45,50', 'm'); if (o.m !== null && o.m < 0) return faute('Écrivez un montant positif : le type indique le sens.', 'm');
-  if (!/^\d{4}-/.test(o.d)) return faute('Choisissez une date.', 'd'); if (o.t !== 'T' && !o.c) return faute('Choisissez une catégorie.', 'c'); if (o.de === o.vers) return faute('Choisissez deux comptes différents.', 'vers');
-  if (o.d < Y.debut || o.d > finAn()) return faute(`Cette date n'est pas dans l'année : ${periode(12).toLowerCase()}.`, 'd');
-  delete o.faux; const nouv = !edite; if (nouv) Y.ops.push({ ...o, id: nid() }); else Object.assign(Y.ops.find(x => x.id === edite), o);
-  edite = null; saisie = nouv ? { ...neuve(), d: o.d, t: o.t, de: o.de, vers: o.vers } : null; change(); if (nouv) { $('tr.edit [data-l=m]').focus(); avis('Transaction ajoutée'); }
+  const p = defaut(o); if (p) return faute(...p);
+  const nouv = !edite; if (nouv) Y.ops.push({ ...propre(o), id: nid() }); else Object.assign(Y.ops.find(x => x.id === edite), propre(o));
+  if (nouv) saisie = { ...neuve(), d: o.d, t: o.t, de: o.de, vers: o.vers }; else finEdit(); change(); if (nouv) { $('tr.edit [data-l=m]').focus(); avis('Transaction ajoutée'); }
 }
-/* Cocher une ligne garde la saisie en cours et la position au clavier */
-function cocherOp(t) {
-  const id = t.closest('tr').dataset.id, z = $('tr.edit'), brut = z && $('[data-l=m]', z).value; if (z) lireLigne(z);
-  Y.ops.find(o => o.id === id).ok = t.checked; change();
-  if (z) $('tr.edit [data-l=m]').value = brut; $(`tr[data-id="${id}"] [data-a=ok]`)?.focus({ preventScroll: true });
+const cocherOp = t => { Y.ops.find(o => o.id === t.closest('tr').dataset.id).ok = t.checked; change(false); setTimeout(bientot); };
+const finEdit = () => { edite = null; saisie = brouillon; brouillon = null; };
+const fermerLigne = () => { finEdit(); rendre(); };
+const defaut = o => !/^\d{4}-/.test(o.d) ? ['Choisissez une date.', 'd'] : o.faux ? ['Montant illisible. Exemple : 45,50', 'm'] : o.m !== null && o.m < 0 ? ['Écrivez un montant positif : le type indique le sens.', 'm'] : o.t !== 'T' && !cat(o.c) ? ['Choisissez une catégorie.', 'c'] : o.de === o.vers ? ['Choisissez deux comptes différents.', 'vers'] : o.d < Y.debut || o.d > finAn() ? [`Cette date n'est pas dans l'année : ${periode(12).toLowerCase()}.`, 'd'] : null;
+const propre = ({ brut, faux, dTouche, ...o }) => o;
+/* On quitte une ligne en cours de modification : elle est gardée si elle est correcte */
+function quitterLigne() {
+  if (!edite) return; const o = saisie, i = Y.ops.findIndex(x => x.id === edite), neuf = propre(o), f0 = i >= 0 && JSON.stringify(neuf) !== JSON.stringify(propre(Y.ops[i])) || o.faux; finEdit(); if (!f0) return;
+  const p = defaut(o); if (p) return avis(`Modification non gardée. ${p[0]}`); Y.ops[i] = neuf; change(false); avis('Modification gardée. ' + ANNULER);
 }
-const fermerLigne = () => { edite = null; saisie = null; rendre(); };
+/* La nouvelle ligne suit le mois affiché, sauf si sa date a été choisie */
+const suivre = () => { if (saisie && !edite && !saisie.dTouche) saisie.d = neuve().d; };
 
 /* ---------- Fichier ---------- */
 function page() { const j = JSON.stringify(D).replace(/</g, '\\u003c'), a = SOURCE.indexOf('>', SOURCE.indexOf('id="donnees"')) + 1; return SOURCE.slice(0, a) + j + SOURCE.slice(SOURCE.indexOf('</' + 'script>', a)); }
@@ -699,16 +753,16 @@ async function enregistrer() {
 }
 function importer() {
   const i = document.createElement('input'); i.type = 'file'; i.accept = '.xlsx'; i.multiple = true;
-  i.onchange = async () => { const lus = []; try { for (const x of i.files) { const a = ImportPlanner.annee(await ImportPlanner.lire(await x.arrayBuffer()), nid); lus.push([C.plusMois(a.debut.slice(0, 7), a.avant && +a.debut.slice(8) > 1 ? 1 : 0).slice(0, 4), a]); } } catch (e) { return avis(`Import impossible. ${e.message}`); }
-    const deja = lus.map(l => l[0]).filter(a => D.annees[a] && !D.vierge), faire = () => { for (const [a, y] of lus) D.annees[a] = y; if (D.vierge) { for (const a of Object.keys(D.annees)) if (!lus.some(l => l[0] === a)) delete D.annees[a]; delete D.vierge; } passe = []; futur = []; ouvrirAnnee(lus[0][0]); avantPhoto = photo(); garder(); location.hash = 'budget'; rendre(); avis(`Année ${lus.map(l => l[0]).join(', ')} importée`); };
+  i.onchange = async () => { const lus = []; try { for (const x of i.files) { const a = ImportPlanner.annee(await ImportPlanner.lire(await x.arrayBuffer()), nid); lus.push([C.plusMois(a.debut.slice(0, 7), a.avant && +a.debut.slice(8) > 1 ? 1 : 0).slice(0, 4), anneeSure(a)]); } } catch (e) { return avis(`Import impossible. ${e.message}`); }
+    const deja = lus.map(l => l[0]).filter(a => D.annees[a] && !D.vierge), faire = () => { noter(...new Set([...Object.keys(D.annees), ...lus.map(l => l[0])])); saisie = brouillon = edite = null; lus.sort((a, b) => a[0] < b[0] ? -1 : 1); for (const [a, y] of lus) D.annees[a] = y; if (D.vierge) { for (const a of Object.keys(D.annees)) if (!lus.some(l => l[0] === a)) delete D.annees[a]; delete D.vierge; } const an = String(new Date().getFullYear()); ouvrirAnnee(lus.some(l => l[0] === D.annee) ? D.annee : lus.some(l => l[0] === an) ? an : lus[0][0]); avantPhoto = photo(); garder(); location.hash = 'budget'; rendre(); avis(`Année ${lus.map(l => l[0]).join(', ')} importée`); };
     deja.length ? demander(`Remplacer ${deja.join(', ')} ?`, 'Ce qui a été saisi ici pour ces années sera remplacé par le classeur.', 'Remplacer', faire) : faire(); };
   i.click();
 }
 /* Ouvre un fichier « Budget Planner hors ligne.html » et reprend son contenu */
 function ouvrirFichier() {
   const i = document.createElement('input'); i.type = 'file'; i.accept = '.html,text/html';
-  i.onchange = async () => { let x; try { const t = await i.files[0].text(), a = t.indexOf('>', t.indexOf('id="donnees"')) + 1; x = JSON.parse(t.slice(a, t.indexOf('</' + 'script>', a))); if (x.v !== 1 || !Object.keys(x.annees).length) throw 0; } catch { return avis("Ce fichier n'est pas un Budget Planner rempli."); }
-    const faire = () => { D = x; ecrit = D.enregistre; passe = []; futur = []; ouvrirAnnee(D.annees[D.annee] ? D.annee : Object.keys(D.annees)[0]); avantPhoto = photo(); D.enregistre = ecrit = Date.now(); garder(); theme(); location.hash = 'budget'; rendre(); avis('Vos données sont chargées'); };
+  i.onchange = async () => { let x; try { const t = await i.files[0].text(), a = t.indexOf('>', t.indexOf('id="donnees"')) + 1; x = sures(JSON.parse(t.slice(a, t.indexOf('</' + 'script>', a)))); if (!Object.keys(x.annees).length) throw 0; } catch { return avis("Ce fichier n'est pas un Budget Planner rempli, ou il est abîmé. Rien n'a changé."); }
+    const faire = () => { noter(...new Set([...Object.keys(D.annees), ...Object.keys(x.annees)])); saisie = brouillon = edite = null; D = x; ouvrirAnnee(D.annee); avantPhoto = photo(); D.enregistre = ecrit = Date.now(); garder(); theme(); location.hash = 'budget'; rendre(); avis('Vos données sont chargées'); };
     D.vierge ? faire() : demander('Remplacer les données affichées ?', 'Tout ce qui est affiché ici sera remplacé par le contenu du fichier.', 'Remplacer', faire); };
   i.click();
 }
@@ -721,7 +775,7 @@ function reporter(de, vers) {
 
 /* Palette de recherche : tout atteindre au clavier */
 function palette() {
-  const d = $('#dlg'), base = [...ONGLETS.map(([k, n]) => ({ n, s: 'Onglet', i: I[k], f: () => { location.hash = k; } })), ...Array.from({ length: 13 }, (_, i) => ({ n: i === 12 ? `Année ${D.annee}` : nomMois(i, true), s: 'Budget de la période', i: I.previsionnel, f: () => { mois = i; if (onglet === 'budget') { neufVue = true; rendre(); } else location.hash = 'budget'; } })), ...Object.keys(D.annees).map(a => ({ n: `Ouvrir ${a}`, s: 'Année', i: I.previsionnel, f: () => ACTIONS.annee({ dataset: { v: a } }) })), ...Y.cats.map(c => ({ n: c.nom, s: `Transactions, ${TITRES[c.type].toLowerCase()}`, c, f: () => { mois = 12; ACTIONS.voirCat({ dataset: { v: c.id } }); } })), { n: 'Ajouter une transaction', s: 'Action', i: I.plus, f: () => ACTIONS.nouvelle() }, { n: 'Enregistrer le fichier', s: 'Action', i: I.save, f: enregistrer }];
+  const d = $('#dlg'), base = [...ONGLETS.map(([k, n]) => ({ n, s: 'Onglet', i: I[k], f: () => { location.hash = k; } })), ...Array.from({ length: 13 }, (_, i) => ({ n: i === 12 ? `Année ${D.annee}` : nomMois(i, true), s: 'Budget de la période', i: I.previsionnel, f: () => { quitterLigne(); mois = i; suivre(); if (onglet === 'budget') { neufVue = true; rendre(); } else location.hash = 'budget'; } })), ...Object.keys(D.annees).map(a => ({ n: `Ouvrir ${a}`, s: 'Année', i: I.previsionnel, f: () => ACTIONS.annee({ dataset: { v: a } }) })), ...Y.cats.map(c => ({ n: c.nom, s: `Transactions, ${TITRES[c.type].toLowerCase()}`, c, f: () => { mois = 12; ACTIONS.voirCat({ dataset: { v: c.id } }); } })), { n: 'Ajouter une transaction', s: 'Action', i: I.plus, f: () => ACTIONS.nouvelle() }, { n: 'Enregistrer le fichier', s: 'Action', i: I.save, f: enregistrer }];
   let l = [], k = 0; d.className = 'pal'; d.onclick = null; d.innerHTML = `<div class="champ-p">${ic(I.cherche)}<input id="pq" type="text" placeholder="Un onglet, un mois, une catégorie" aria-label="Chercher" autocomplete="off"></div><ul role="listbox"></ul>`;
   const voir = () => { const q = sa($('#pq').value.trim()); l = base.filter(x => sa(x.n + ' ' + x.s).includes(q)).slice(0, 60); k = Math.min(k, Math.max(0, l.length - 1)); $('ul', d).innerHTML = l.map((x, i) => `<li role="option" aria-selected="${i === k}" data-i="${i}">${x.c ? icCat(x.c.nom, x.c.type) : `<span class="av">${ic(x.i)}</span>`}<b>${ech(x.n)}</b><small>${ech(x.s)}</small></li>`).join('') || '<li class="rien">Rien ne correspond.</li>'; $('[aria-selected=true]', d)?.scrollIntoView({ block: 'nearest' }); };
   const aller = i => { const x = l[i]; if (!x) return; d.close(); x.f(); };
@@ -729,33 +783,38 @@ function palette() {
   $('ul', d).onclick = e => { const x = e.target.closest('[data-i]'); if (x) aller(+x.dataset.i); }; d.onmousedown = e => { if (e.target === d) d.close(); }; d.showModal(); voir(); $('#pq').focus();
 }
 const ACTIONS = {
-  palette, nouvelle: () => { const f0 = () => $('tr.edit [data-l=m]')?.focus(); edite = null; if (onglet === 'transactions') { rendre(); f0(); } else { location.hash = 'transactions'; setTimeout(f0, 60); } },
-  annee: b => { neufVue = true; edite = saisie = null; ouvrirAnnee(b.dataset.v); passe = []; futur = []; avantPhoto = photo(); garder(); rendre(); }, mois: b => { mois = +b.dataset.v; neufVue = onglet === 'budget'; edite = saisie = null; rendre(); },
+  palette, nouvelle: () => { const f0 = () => $('tr.edit [data-l=m]')?.focus(); quitterLigne(); if (onglet === 'transactions') { rendre(); f0(); } else { location.hash = 'transactions'; setTimeout(f0, 60); } },
+  annee: b => {
+    quitterLigne(); neufVue = true; const v = saisie && (saisie.brut || saisie.n || saisie.c) ? { ...saisie, nom: cat(saisie.c)?.nom } : null; ouvrirAnnee(b.dataset.v); saisie = null;
+    if (v) { saisie = { ...neuve(), brut: v.brut, m: v.m, faux: v.faux, n: v.n, t: v.t, c: Y.cats.find(c => c.nom === v.nom && CATDE[v.t].includes(c.type))?.id || '' }; comptesPour(saisie); } avantPhoto = photo(); garder(); rendre();
+  }, mois: b => { quitterLigne(); mois = +b.dataset.v; suivre(); neufVue = onglet === 'budget'; rendre(); },
   annuler: () => voyager(passe, futur), refaire: () => voyager(futur, passe), enregistrer, importer, valider, fermerLigne, ouvrirFichier,
   couleur: b => { D.couleur = b.dataset.v; theme(); garder(); rendre(); },
   plusCompte: () => { Y.comptes.push({ id: nid(), nom: 'Nouveau compte', epargne: false, solde: 0 }); change(); }, plusAffect: () => { Y.epargneDepart.push({ m: 0, c: Y.cats.find(c => c.type === 'E').id, compte: (Y.comptes.find(c => c.epargne) || Y.comptes[0]).id }); change(); },
   plusCat: b => { Y.cats.push({ id: nid(), type: b.dataset.v, nom: 'Nouvelle catégorie', credit: false }); change(); const e = $(`[data-b="cats.${Y.cats.length - 1}.nom"]`); e.focus(); e.select(); },
   plusMemo: b => { const l = Y.memo[b.dataset.v]; l.push({ ok: false, t: '', m: null }); change(); $(`[data-b="memo.${b.dataset.v}.${l.length - 1}.t"]`).focus(); },
   supprimer: b => {
-    const { q, v } = b.dataset, faire = () => { change(); avis('Supprimé. Ctrl+Z pour annuler.'); };
+    const { q, v } = b.dataset, faire = () => { change(); avis('Supprimé. ' + ANNULER); };
     if (q === 'op') { Y.ops = Y.ops.filter(o => o.id !== v); return faire(); } if (q === 'affect') { Y.epargneDepart.splice(+v, 1); return faire(); } if (q === 'memo') { const [m, i] = v.split('.'); Y.memo[m].splice(+i, 1); return faire(); }
     const n = Y.ops.filter(o => q === 'cat' ? o.c === v : o.de === v || o.vers === v).length + (Y.epargneDepart.some(e => e.c === v || e.compte === v) ? 1 : 0); if (n) return avis(`Impossible : ${q === 'cat' ? 'cette catégorie' : 'ce compte'} sert encore ${pl(n, 'fois', 'fois')}.`);
     if (q === 'cat') { Y.cats = Y.cats.filter(c => c.id !== v); delete Y.prevu[v]; delete Y.objectifs[v]; delete Y.credits[v]; } else { if (Y.comptes.length < 2) return avis('Gardez au moins un compte.'); Y.comptes = Y.comptes.filter(c => c.id !== v); } faire();
   },
-  ligne: b => { edite = b.closest('tr').dataset.id; saisie = { ...Y.ops.find(o => o.id === edite) }; rendre(); $('tr.edit [data-l=m]').focus(); },
+  ligne: b => { const id = b.closest('tr').dataset.id; quitterLigne(); brouillon = saisie; edite = id; saisie = { ...Y.ops.find(o => o.id === edite) }; rendre(); $('tr.edit [data-l=m]').focus(); },
   voirCat: b => { f = { q: '', t: '', c: b.dataset.v, cp: '', etat: '' }; location.hash = 'transactions'; }, sansFiltre: () => { f = { q: '', t: '', c: '', cp: '', etat: '' }; rendre(); }, vides: () => { f.etat = 'vide'; rendre(); },
-  recopier: () => { const l = opsDe(mois - 1).filter(o => o.t !== 'X'), p = per(mois); demander(`Recopier ${pl(l.length, 'transaction', 'transactions')} ?`, `Les transactions de ${nomMois(mois - 1).toLowerCase()} sont ajoutées aux mêmes jours de ${nomMois(mois).toLowerCase()}, sans être cochées.`, 'Recopier', () => { for (const o of l) { let d = C.memeJour(o.d, 1); if (d > p.fin) d = p.fin; if (d < p.debut) d = p.debut; Y.ops.push({ ...o, id: nid(), d, ok: false }); } change(); avis('Mois recopié. Ctrl+Z pour annuler.'); }); },
-  reporter: () => { const ans = Object.keys(D.annees).sort(), a = ans[ans.indexOf(D.annee) - 1]; demander(`Reprendre les soldes de fin ${a} ?`, `Les soldes de départ de ${D.annee} seront remplacés par ceux de ${a}, toutes transactions comprises.`, 'Reprendre', () => { reporter(D.annees[a], Y); change(); avis('Soldes repris. Ctrl+Z pour annuler.'); }); },
-  nouvelleAnnee: () => { const ans = Object.keys(D.annees).sort(), a = ans.at(-1), n = String(+a + 1), y = JSON.parse(JSON.stringify(D.annees[a])); y.debut = C.memeJour(y.debut, 12); y.ops = []; y.soldesMois = Array(12).fill(null); y.memo.flat().forEach(x => { x.ok = false; }); D.annees[n] = y; reporter(D.annees[a], y); ouvrirAnnee(n); passe = []; futur = []; avantPhoto = photo(); garder(); rendre(); avis(`Année ${n} créée`); },
+  recopier: () => { const l = opsDe(mois - 1).filter(o => o.t !== 'X'), p = per(mois); demander(`Recopier ${pl(l.length, 'transaction', 'transactions')} ?`, `Les transactions de ${nomMois(mois - 1).toLowerCase()} sont ajoutées aux mêmes jours de ${nomMois(mois).toLowerCase()}, sans être cochées.`, 'Recopier', () => { for (const o of l) { let d = C.memeJour(o.d, 1); if (d > p.fin) d = p.fin; if (d < p.debut) d = p.debut; Y.ops.push({ ...o, id: nid(), d, ok: false }); } change(); avis('Mois recopié. ' + ANNULER); }); },
+  reporter: () => { const ans = Object.keys(D.annees).sort(), a = ans[ans.indexOf(D.annee) - 1]; demander(`Reprendre les soldes de fin ${a} ?`, `Les soldes de départ de ${D.annee} seront remplacés par ceux de ${a}, toutes transactions comprises.`, 'Reprendre', () => { reporter(D.annees[a], Y); change(); avis('Soldes repris. ' + ANNULER); }); },
+  nouvelleAnnee: () => { const ans = Object.keys(D.annees).sort(), a = ans.at(-1), n = String(+a + 1), y = JSON.parse(JSON.stringify(D.annees[a])); y.debut = C.memeJour(y.debut, 12); y.ops = []; y.soldesMois = Array(12).fill(null); y.memo.flat().forEach(x => { x.ok = false; }); noter(n); D.annees[n] = y; reporter(D.annees[a], y); saisie = brouillon = null; ouvrirAnnee(n); avantPhoto = photo(); garder(); rendre(); avis(`Année ${n} créée`); },
+  oterAnnee: () => { const a = D.annee, n = Y.ops.length; demander(`Supprimer l'année ${a} ?`, `${n ? `${pl(n, 'transaction', 'transactions')}, ses` : 'Ses'} catégories, son prévisionnel et son mémo disparaissent. Les autres années ne changent pas.`, 'Supprimer', () => { noter(a); delete D.annees[a]; saisie = brouillon = null; ouvrirAnnee(Object.keys(D.annees).sort().at(-1)); avantPhoto = photo(); garder(); rendre(); avis(`Année ${a} supprimée. ` + ANNULER); }); },
   csv: () => { const q = s => `"${String(s).replace(/"/g, '""').replace(/^([=+@-])/, "'$1")}"`; window.apresEnregistrement = null; telecharger(`Budget ${D.annee}.csv`, 'text/csv', '\ufeff' + ['Passée;Date;Montant;Type;Catégorie;Depuis;Vers;Description', ...[...Y.ops].sort((a, b) => a.d < b.d ? -1 : 1).map(o => [o.ok ? 'oui' : 'non', jj(o.d), cm(o.m), q(TYPES[o.t]), q(cat(o.c)?.nom || ''), q(nomC(o.de)), q(nomC(o.vers)), q(o.n || '')].join(';'))].join('\r\n')); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && ACTIONS[b.dataset.a]) ACTIONS[b.dataset.a](b); });
-document.addEventListener('input', e => { if (e.target.dataset.fi === 'q') { f.q = e.target.value; rendre(); } });
+let tq;
+document.addEventListener('input', e => { const d = e.target.dataset; if (d.fi === 'q') { f.q = e.target.value; clearTimeout(tq); tq = setTimeout(() => { if (onglet === 'transactions') rendre(); }, 160); } else if (d.l) lireLigne(e.target.closest('tr')); });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
-  if (d.b) { if (ecrire(t)) setTimeout(() => change()); } else if (d.fi && d.fi !== 'q') { f[d.fi] = t.value; rendre(); }
+  if (d.b) { if (ecrire(t)) { change(false); setTimeout(bientot); } } else if (d.fi && d.fi !== 'q') { f[d.fi] = t.value; rendre(); }
   else if (d.a === 'ok') cocherOp(t); else if (d.a === 'zeros') { D.zeros = t.checked; garder(); rendre(); } else if (d.a === 'theme') { D.theme = t.value; theme(); garder(); } else if (d.a === 'compteEp') { compteEp = t.value; rendre(); }
-  else if (d.l === 't' || d.l === 'c') { const o = lireLigne(t.closest('tr')); if (d.l === 't') { if (!CATDE[o.t].includes(cat(o.c)?.type)) o.c = ''; comptesPour(o); } else if ('EX'.includes(o.t)) comptesPour(o); const m = $('[data-l=m]').value; rendre(); $('[data-l=m]').value = m; $(`tr.edit [data-l=${d.l}]`).focus(); }
+  else if (d.l && !dessine) { const o = lireLigne(t.closest('tr')); if (d.l === 'd') o.dTouche = true; if (d.l === 't') { if (!CATDE[o.t].includes(cat(o.c)?.type)) o.c = ''; comptesPour(o); } else if (d.l === 'c' && 'EX'.includes(o.t)) comptesPour(o); if ('tc'.includes(d.l)) rendre(); }
 });
 document.addEventListener('keydown', e => {
   const t = e.target, d = t.dataset || {}, ctrl = e.ctrlKey || e.metaKey;
@@ -770,11 +829,11 @@ document.addEventListener('keydown', e => {
   } else if (d.b && e.key === 'Enter') t.blur(); else if (d.b && e.key === 'Escape') { t.value = t.defaultValue; t.blur(); }
 });
 document.addEventListener('focusin', e => { if (e.target.dataset?.g) e.target.select(); });
-function route() { const h = location.hash.slice(1); onglet = ONGLETS.some(o => o[0] === h) ? h : 'budget'; if (mois === 12 && (onglet === 'memo' || onglet === 'previsionnel')) mois = 0; edite = saisie = null; neufVue = true; rendre(); scrollTo(0, 0); }
+function route() { const h = location.hash.slice(1); onglet = ONGLETS.some(o => o[0] === h) ? h : 'budget'; if (mois === 12 && (onglet === 'memo' || onglet === 'previsionnel')) mois = 0; quitterLigne(); suivre(); neufVue = true; rendre(); scrollTo(0, 0); }
 addEventListener('hashchange', route); let mr; addEventListener('resize', () => { clearTimeout(mr); mr = setTimeout(() => { graphes.forEach(g => g.resize()); pastille(); }, 120); });
 if (!D.annees[D.annee]) D.annee = Object.keys(D.annees)[0]; ouvrirAnnee(D.annee); avantPhoto = photo(); theme(); route();
 /* Application Android : bouton retour et mises à jour */
-window.retourAndroid = () => { const d = $('#dlg'); if (d.open) { d.close(); return true; } if (edite) { fermerLigne(); return true; } if (onglet !== 'budget') { location.hash = 'budget'; return true; } return false; };
+window.retourAndroid = () => { const d = $('#dlg'); if (d.open) { d.close(); return true; } if (edite) { quitterLigne(); rendre(); return true; } if (onglet !== 'budget') { location.hash = 'budget'; return true; } return false; };
 async function version(manuel) {
   if (!window.APP_VERSION) return;
   try { const r = await (await fetch(`https://api.github.com/repos/${DEPOT}/releases/latest`)).json(), v = +(/version 1\.(\d+)/.exec(r.name) || [])[1]; if (v > window.APP_VERSION) demander(`Version 1.${v} disponible`, "Installez-la par-dessus celle-ci : vos données restent dans l'appli.", 'Télécharger', () => { location.href = `https://github.com/${DEPOT}/releases/latest/download/Budget-Planner.apk`; }); else if (manuel) avis('Vous avez la dernière version.'); }

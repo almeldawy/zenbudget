@@ -29,6 +29,21 @@ ui "Object.values(JSON.parse(localStorage['budget-planner-hors-ligne']).annees)[
 ui "document.querySelector('[data-a=enregistrer]').click();'ok'" >/dev/null; sleep 5; shot 3-enregistrer
 adb shell dumpsys activity activities | grep -iE "ResumedActivity" | grep -qi documentsui; res "Enregistrer ouvre le choix du dossier" $?
 adb shell input keyevent 4; sleep 2; adb shell pidof $PKG >/dev/null; res "L'application reste ouverte" $?
+# Parcours au doigt : un montant tapé survit au bouton retour
+ui "location.hash='transactions';'ok'" >/dev/null; sleep 2; ui "document.querySelector('.tr').scrollWidth <= innerWidth" | grep -q true; res "Transactions en cartes, sans défilement de côté" $?
+ui "(()=>{const m=document.querySelector('tr.edit [data-l=m]');m.value='88';m.dispatchEvent(new Event('input',{bubbles:true}));return 'ok'})()" >/dev/null
+ui "window.retourAndroid();'ok'" >/dev/null; sleep 1; ui "location.hash='transactions';'ok'" >/dev/null; sleep 2; ui "document.querySelector('tr.edit [data-l=m]').value" | grep -q "88"; res "Montant tapé gardé après le bouton retour" $?
+# L'APK publié s'installe par-dessus, garde les données et n'est plus lisible par câble
+if [ -n "${2:-}" ]; then
+  adb install -r "$2"; res "La version publiée s'installe par-dessus" $?
+  adb shell run-as $PKG ls 2>&1 | grep -qi "not debuggable"; res "Données illisibles par câble USB" $?
+  adb shell dumpsys package $PKG | grep -E "^ *(pkgF|f)lags=" | grep -q ALLOW_BACKUP; [ $? != 0 ]; res "Pas de copie sur le compte Google" $?
+  for i in 1 2 3 4; do adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 14; adb shell pidof $PKG >/dev/null && break; done
+  adb shell pidof $PKG >/dev/null; res "La version publiée démarre" $?
+  for i in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > $OUT/ecran.xml; grep -q "12,50" $OUT/ecran.xml && break; sleep 4; done
+  grep -q "12,50" $OUT/ecran.xml; res "La version publiée retrouve la transaction de 12,50" $?
+  shot 4-version-publiee
+fi
 adb logcat -d > $OUT/logcat.txt; grep -E "FATAL EXCEPTION" $OUT/logcat.txt > $OUT/plantages.txt
 [ ! -s $OUT/plantages.txt ]; res "Aucun plantage" $?
 echo "Résultat : $ok réussis, $ko échecs" | tee -a $OUT/rapport.txt; [ $ko = 0 ]

@@ -54,6 +54,9 @@ jobs:
           cp android-src/*.java android/app/src/main/java/fr/almeldawy/budgetplanner/
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
+          # le budget reste sur le téléphone : pas de copie automatique sur le compte Google
+          sed -i 's/android:allowBackup="true"/android:allowBackup="false"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
 
       - name: Clé de signature fixe (mise à jour de l'appli sans la désinstaller)
         run: |
@@ -66,14 +69,16 @@ jobs:
           cd android
           chmod +x gradlew
           for i in 1 2 3; do
-            ./gradlew assembleDebug --no-daemon && break
+            ./gradlew assembleRelease assembleDebug --no-daemon && break
             if [ $i = 3 ]; then exit 1; fi
             echo "Échec (tentative $i), nouvel essai dans 60 s…"; sleep 60
           done
           # Signature explicite avec la clé fixe du dépôt : chaque nouvelle version s'installe par-dessus l'ancienne
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/zipalign" -f -p 4 app/build/outputs/apk/debug/app-debug.apk aligne.apk
-          "$BT/apksigner" sign --ks ../debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out ../Budget-Planner.apk aligne.apk
+          # Budget-Planner.apk est publié ; Budget-Planner-test.apk (mode développement) ne sert qu'à piloter les tests
+          signer() { "$BT/zipalign" -f -p 4 "$1" aligne.apk && "$BT/apksigner" sign --ks ../debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "$2" aligne.apk; }
+          signer app/build/outputs/apk/release/app-release-unsigned.apk ../Budget-Planner.apk
+          signer app/build/outputs/apk/debug/app-debug.apk ../Budget-Planner-test.apk
 
       - name: Vérifier le contenu de l'APK
         run: |
@@ -82,13 +87,19 @@ jobs:
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/aapt2" dump xmltree Budget-Planner.apk --file AndroidManifest.xml | grep -E "INTERNET|versionName" | head -10
           "$BT/apksigner" verify --print-certs Budget-Planner.apk | head -3
+          # l'APK publié ne doit être ni en mode développement, ni sauvegardé chez Google
+          "$BT/aapt2" dump xmltree Budget-Planner.apk --file AndroidManifest.xml > manifeste.txt
+          ! grep -E "debuggable.*=true" manifeste.txt
+          grep -E "allowBackup.*=false" manifeste.txt
           # la signature doit toujours être celle de la clé du dépôt
           "$BT/apksigner" verify --print-certs Budget-Planner.apk | grep -qi "5c7206da167c8f1639ceaae7e85809cb651d38d3611b6dfe7f2d5644473684bb"
 
       - uses: actions/upload-artifact@v5
         with:
           name: Budget-Planner-APK
-          path: apk/Budget-Planner.apk
+          path: |
+            apk/Budget-Planner.apk
+            apk/Budget-Planner-test.apk
           retention-days: 30
 
   tester:
@@ -114,7 +125,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
-          script: bash apk/test-emulateur.sh Budget-Planner.apk
+          script: bash apk/test-emulateur.sh Budget-Planner-test.apk Budget-Planner.apk
       - uses: actions/upload-artifact@v5
         if: always()
         with:
