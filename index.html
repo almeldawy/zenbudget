@@ -677,6 +677,12 @@ function valider() {
   delete o.faux; const nouv = !edite; if (nouv) Y.ops.push({ ...o, id: nid() }); else Object.assign(Y.ops.find(x => x.id === edite), o);
   edite = null; saisie = nouv ? { ...neuve(), d: o.d, t: o.t, de: o.de, vers: o.vers } : null; change(); if (nouv) { $('tr.edit [data-l=m]').focus(); avis('Transaction ajoutée'); }
 }
+/* Cocher une ligne garde la saisie en cours et la position au clavier */
+function cocherOp(t) {
+  const id = t.closest('tr').dataset.id, z = $('tr.edit'), brut = z && $('[data-l=m]', z).value; if (z) lireLigne(z);
+  Y.ops.find(o => o.id === id).ok = t.checked; change();
+  if (z) $('tr.edit [data-l=m]').value = brut; $(`tr[data-id="${id}"] [data-a=ok]`)?.focus({ preventScroll: true });
+}
 const fermerLigne = () => { edite = null; saisie = null; rendre(); };
 
 /* ---------- Fichier ---------- */
@@ -748,7 +754,7 @@ document.addEventListener('input', e => { if (e.target.dataset.fi === 'q') { f.q
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   if (d.b) { if (ecrire(t)) setTimeout(() => change()); } else if (d.fi && d.fi !== 'q') { f[d.fi] = t.value; rendre(); }
-  else if (d.a === 'ok') { Y.ops.find(o => o.id === t.closest('tr').dataset.id).ok = t.checked; change(); } else if (d.a === 'zeros') { D.zeros = t.checked; garder(); rendre(); } else if (d.a === 'theme') { D.theme = t.value; theme(); garder(); } else if (d.a === 'compteEp') { compteEp = t.value; rendre(); }
+  else if (d.a === 'ok') cocherOp(t); else if (d.a === 'zeros') { D.zeros = t.checked; garder(); rendre(); } else if (d.a === 'theme') { D.theme = t.value; theme(); garder(); } else if (d.a === 'compteEp') { compteEp = t.value; rendre(); }
   else if (d.l === 't' || d.l === 'c') { const o = lireLigne(t.closest('tr')); if (d.l === 't') { if (!CATDE[o.t].includes(cat(o.c)?.type)) o.c = ''; comptesPour(o); } else if ('EX'.includes(o.t)) comptesPour(o); const m = $('[data-l=m]').value; rendre(); $('[data-l=m]').value = m; $(`tr.edit [data-l=${d.l}]`).focus(); }
 });
 document.addEventListener('keydown', e => {
