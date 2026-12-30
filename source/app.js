@@ -69,7 +69,8 @@ function ouvrirAnnee(a, m = true) { D.annee = a; Y = D.annees[a]; if (m) { mois 
 
 /* ---------- Mouvement et graphiques ---------- */
 const graphes = []; let neufVue = true, pav = null;
-function chiffres() { $$('number-flow').forEach(e => { const k = e.dataset.nf, v = +e.dataset.v / 100; if (!e.update) { e.textContent = eur(v * 100); return; } e.locales = 'fr-FR'; e.format = { style: 'currency', currency: 'EUR' }; const a = dernier[k]; e.update(a ?? v); if (a !== undefined && a !== v) requestAnimationFrame(() => e.update(v)); dernier[k] = v; }); }
+const DEFILE = !!window.CSS?.supports('width', 'mod(1px, 1px)'); // sinon les chiffres animés se chevauchent (Android ancien)
+function chiffres() { $$('number-flow').forEach(e => { if (!DEFILE) { const t = document.createElement('span'); t.setAttribute('aria-hidden', 'true'); t.textContent = eur(+e.dataset.v); return e.replaceWith(t); } const k = e.dataset.nf, v = +e.dataset.v / 100; if (!e.update) { e.textContent = eur(v * 100); return; } e.locales = 'fr-FR'; e.format = { style: 'currency', currency: 'EUR' }; const a = dernier[k]; e.update(a ?? v); if (a !== undefined && a !== v) requestAnimationFrame(() => e.update(v)); dernier[k] = v; }); }
 function pastille() {
   const a = $('.onglets [aria-current]'), p = $('.pastille'); if (!a || !p) return; const n = { x: a.offsetLeft, y: a.offsetTop }; Object.assign(p.style, { width: a.offsetWidth + 'px', height: a.offsetHeight + 'px', transform: `translate(${n.x}px, ${n.y}px)` });
   if (pav && doux() && (pav.y !== n.y || pav.x !== n.x)) Lib.animate(p, { x: [pav.x, n.x], y: [pav.y, n.y] }, { type: 'spring', stiffness: 460, damping: 36 }); pav = n;
@@ -358,7 +359,7 @@ function route() { const h = location.hash.slice(1); onglet = ONGLETS.some(o => 
 addEventListener('hashchange', route); let mr; addEventListener('resize', () => { clearTimeout(mr); mr = setTimeout(() => { graphes.forEach(g => g.resize()); pastille(); }, 120); });
 if (!D.annees[D.annee]) D.annee = Object.keys(D.annees)[0]; ouvrirAnnee(D.annee); avantPhoto = photo(); theme(); route();
 /* Application Android : bouton retour et mises à jour */
-window.retourAndroid = () => { const d = $('#dlg'); if (d.open) { d.close(); return true; } if (edite) { fermerLigne(); return true; } return false; };
+window.retourAndroid = () => { const d = $('#dlg'); if (d.open) { d.close(); return true; } if (edite) { fermerLigne(); return true; } if (onglet !== 'budget') { location.hash = 'budget'; return true; } return false; };
 async function version(manuel) {
   if (!window.APP_VERSION) return;
   try { const r = await (await fetch(`https://api.github.com/repos/${DEPOT}/releases/latest`)).json(), v = +(/version 1\.(\d+)/.exec(r.name) || [])[1]; if (v > window.APP_VERSION) demander(`Version 1.${v} disponible`, "Installez-la par-dessus celle-ci : vos données restent dans l'appli.", 'Télécharger', () => { location.href = `https://github.com/${DEPOT}/releases/latest/download/Budget-Planner.apk`; }); else if (manuel) avis('Vous avez la dernière version.'); }

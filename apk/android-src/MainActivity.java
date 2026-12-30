@@ -47,13 +47,13 @@ public class MainActivity extends BridgeActivity {
         page.addJavascriptInterface(new Api(), "AndroidBudget");
         page.reload(); // le pont n'est visible par la page qu'au chargement suivant
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        // Retour : ferme la fenêtre ouverte ou revient à la rubrique précédente, puis quitte
+        // Retour : ferme la fenêtre ouverte ou revient à l'onglet Budget, puis quitte
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 page.evaluateJavascript("!!(window.retourAndroid && window.retourAndroid())", v -> {
                     if ("true".equals(v)) return;
-                    if (page.canGoBack()) page.goBack(); else finish();
+                    finish();
                 });
             }
         });
