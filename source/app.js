@@ -1,0 +1,359 @@
+/* Budget Planner hors ligne : tout tient dans ce fichier et rien ne part sur internet. */
+const SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; // la page d'origine, pour en écrire une copie à jour
+{
+const C = Calculs, CLE = 'budget-planner-hors-ligne';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const ech = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const auj = () => C.iso(new Date());
+const fE = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }), fR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const eur = c => fE.format((c || 0) / 100).replace('-', '−'), rond = c => fR.format((c || 0) / 100).replace('-', '−'), pct = x => (x * 100).toFixed(1).replace('.', ',').replace('-', '−') + ' %';
+const cm = c => c === null || c === undefined || c === '' ? '' : (c / 100).toFixed(2).replace('.', ',');
+const M = (c, cl = '') => `<span class="${c < 0 ? 'neg ' : ''}${cl}">${c ? eur(c) : '<i class="zero">0 €</i>'}</span>`;
+const fD = o => { const f = new Intl.DateTimeFormat('fr-FR', o); return d => f.format(C.date(d)); };
+const jj = s => s.split('-').reverse().join('/'), jma = s => fD({ day: 'numeric', month: 'long', year: 'numeric' })(s).replace(/^1 /, '1er '), maj = s => s[0].toUpperCase() + s.slice(1);
+const pl = (n, u, d) => `${n} ${n > 1 ? d : u}`;
+const ic = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I = ICO;
+const icCat = (nom, t) => `<span class="av t-${{ B: 'D', X: 'E' }[t] || t}">${ic(ICO['c_' + (t === 'T' ? 'vire' : t === 'E' || t === 'X' ? 'epargne' : DEVINE.find(d => d[0].test(sa(nom || '')))?.[1] || (t === 'R' ? 'argent' : 'autre'))])}</span>`;
+const doux = () => window.Lib && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Chiffre qui défile (number-flow) ; le texte exact reste lisible par les lecteurs d'écran et la copie */
+const nf = (k, v) => `<span class="nf"><number-flow data-nf="${k}" data-v="${v}" aria-hidden="true"></number-flow><span class="sr">${eur(v)}</span></span>`;
+const dernier = {};
+const TYPES = { R: 'Revenus', F: 'Factures', D: 'Dépenses', B: 'Remboursement', E: 'Épargnes', X: "Reprise d'épargne", T: 'Transfert de fonds' };
+const CATDE = { R: 'R', F: 'F', D: 'D', B: 'FD', E: 'E', X: 'E', T: '' };
+const TITRES = { R: 'Revenus', F: 'Factures', D: 'Dépenses', E: 'Épargnes' };
+const COULEURS = { ocean: 'Océan', menthe: 'Menthe', corail: 'Corail', violet: 'Violet', graphite: 'Graphite' };
+const ONGLETS = [['budget', 'Budget'], ['transactions', 'Transactions'], ['previsionnel', 'Prévisionnel'], ['epargnes', 'Épargnes'], ['credits', 'Crédits et dettes'], ['memo', 'Mémo'], ['parametres', 'Paramètres']];
+
+/* ---------- Données : la version la plus récente entre ce fichier et le navigateur ---------- */
+let D = JSON.parse($('#donnees').textContent), local = true;
+try { const t = localStorage.getItem(CLE); if (t) { const x = JSON.parse(t); if (x.v === 1 && x.enregistre > D.enregistre) D = x; } } catch { local = false; }
+/* Première ouverture sans données : une année vide avec des catégories courantes */
+function vierge() {
+  const g = { R: ['Salaire', 'Allocations', 'Remboursements de santé', 'Autres revenus'], F: ['Loyer', 'Électricité', 'Assurances', 'Transports', 'Internet et téléphone', 'Courses', 'École'], D: ['Santé', 'Vêtements', 'Voiture', 'Maison', 'Restaurant', 'Cadeaux', 'Divers'], E: ['Imprévus', 'Projets'] }, an = String(new Date().getFullYear());
+  D.annees[an] = { debut: `${an}-01-01`, avant: false, cats: Object.entries(g).flatMap(([type, l]) => l.map(nom => ({ id: nid(), type, nom, credit: false }))), comptes: [{ id: nid(), nom: 'Compte courant', epargne: false, solde: 0 }, { id: nid(), nom: 'Livret', epargne: true, solde: 0 }], epargneDepart: [], memo: Array.from({ length: 12 }, () => []), prevu: {}, soldesMois: Array(12).fill(null), ops: [], objectifs: {}, credits: {} }; D.annee = an; D.vierge = true;
+}
+if (!Object.keys(D.annees).length) vierge();
+let ecrit = D.enregistre, poignee = null, passe = [], futur = [];
+let Y, onglet = 'budget', mois = 0, f = { q: '', t: '', c: '', cp: '', etat: '' }, edite = null, saisie = null, compteEp = '';
+const photo = () => JSON.stringify([D.annee, D.annees[D.annee]]);
+let avantPhoto;
+function garder() {
+  D.enregistre = Date.now();
+  try { localStorage.setItem(CLE, JSON.stringify(D)); local = true; } catch { local = false; }
+  etatFichier();
+}
+function change(rendu = true) { // chaque modification peut être annulée
+  const n = photo(); if (n !== avantPhoto) { delete D.vierge; passe.push(avantPhoto); if (passe.length > 60) passe.shift(); futur = []; avantPhoto = n; } garder(); if (rendu) rendre(); else boutons();
+}
+function voyager(de, vers) { if (!de.length) return; vers.push(photo()); const [a, y] = JSON.parse(de.pop()); D.annees[a] = y; ouvrirAnnee(a, false); avantPhoto = photo(); edite = null; garder(); rendre(); }
+
+/* ---------- Calculs d'une année ---------- */
+const per = i => ({ debut: C.memeJour(Y.debut, i), fin: C.plusJours(C.memeJour(Y.debut, i + 1), -1) });
+const cleMois = i => C.plusMois(Y.debut.slice(0, 7), i + (Y.avant && +Y.debut.slice(8) > 1 ? 1 : 0));
+const nomMois = (i, long) => maj(fD(long ? { month: 'long', year: 'numeric' } : { month: 'long' })(cleMois(i) + '-01'));
+const court = i => maj(fD({ month: 'short' })(cleMois(i) + '-01').replace('.', ''));
+const finAn = () => per(11).fin, dansAn = o => o.d >= Y.debut && o.d <= finAn();
+const opsDe = i => { if (i === 12) return Y.ops; const p = per(i); return Y.ops.filter(o => o.d >= p.debut && o.d <= p.fin); };
+const cat = id => Y.cats.find(c => c.id === id), cpt = id => Y.comptes.find(c => c.id === id), nomC = id => id ? cpt(id)?.nom || '?' : 'Externe';
+const soldeC = (id, test) => Y.ops.reduce((t, o) => test(o) ? t + C.effet(o, id) : t, cpt(id)?.solde || 0);
+const reelC = id => soldeC(id, o => o.ok), avenirC = (id, i) => { const fin = i === 12 ? '9999' : per(i).fin; return soldeC(id, o => o.d <= fin); };
+const prevuC = (id, i) => i === 12 ? (Y.prevu[id] || []).reduce((a, b) => a + (b || 0), 0) : Y.prevu[id]?.[i] || 0;
+const totP = (t, i) => Y.cats.reduce((a, c) => c.type === t ? a + prevuC(c.id, i) : a, 0);
+const totR = (r, t) => Y.cats.reduce((a, c) => c.type === t ? a + (r[c.id] || 0) : a, 0);
+const epDepart = (c, cp) => Y.epargneDepart.reduce((a, e) => e.c === c && (!cp || e.compte === cp) ? a + e.m : a, 0);
+const epCumul = (c, cp, test = o => o.ok) => Y.ops.reduce((a, o) => o.c !== c || !test(o) ? a : o.t === 'E' && (!cp || o.vers === cp) ? a + o.m : o.t === 'X' && (!cp || o.de === cp) ? a - o.m : a, 0);
+function ouvrirAnnee(a, m = true) { D.annee = a; Y = D.annees[a]; if (m) { mois = 0; const t = auj(); for (let i = 0; i < 12; i++) if (per(i).debut <= t && t <= per(i).fin) mois = i; f = { q: '', t: '', c: '', cp: '', etat: '' }; compteEp = ''; } }
+
+/* ---------- Mouvement et graphiques ---------- */
+const graphes = []; let neufVue = true, pav = null;
+function chiffres() { $$('number-flow').forEach(e => { const k = e.dataset.nf, v = +e.dataset.v / 100; if (!e.update) { e.textContent = eur(v * 100); return; } e.locales = 'fr-FR'; e.format = { style: 'currency', currency: 'EUR' }; const a = dernier[k]; e.update(a ?? v); if (a !== undefined && a !== v) requestAnimationFrame(() => e.update(v)); dernier[k] = v; }); }
+function pastille() {
+  const a = $('.onglets [aria-current]'), p = $('.pastille'); if (!a || !p) return; const n = { x: a.offsetLeft, y: a.offsetTop }; Object.assign(p.style, { width: a.offsetWidth + 'px', height: a.offsetHeight + 'px', transform: `translate(${n.x}px, ${n.y}px)` });
+  if (pav && doux() && (pav.y !== n.y || pav.x !== n.x)) Lib.animate(p, { x: [pav.x, n.x], y: [pav.y, n.y] }, { type: 'spring', stiffness: 460, damping: 36 }); pav = n;
+}
+function entree() {
+  if (!doux()) return; const b = $$('#vue .bloc, #vue .defile').slice(0, 9); if (b.length) Lib.animate(b, { opacity: [0, 1], y: [14, 0] }, { duration: .38, ease: [.23, 1, .32, 1], delay: Lib.stagger(.035), onComplete: () => b.forEach(e => { e.style.transform = e.style.opacity = ''; }) });
+  const j = $$('#vue .jg u, #vue .barre u, #vue .mini u'); if (j.length) Lib.animate(j, { scaleX: [0, 1] }, { duration: .6, ease: [.23, 1, .32, 1] });
+}
+const coul = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function graphe(el, option) { if (!el || !window.Lib || !el.clientWidth) return null; const g = Lib.echarts.init(el, null, { renderer: 'svg' }); g.setOption({ animation: doux() && neufVue, animationDuration: 700, animationEasing: 'cubicOut', textStyle: { fontFamily: 'Mona Sans, sans-serif', fontSize: 13 }, ...option }); graphes.push(g); return g; }
+const bulle = () => ({ backgroundColor: coul('--encre'), borderWidth: 0, padding: [10, 14], textStyle: { color: coul('--carte'), fontFamily: 'Mona Sans, sans-serif', fontSize: 14 }, extraCssText: 'border-radius:12px;box-shadow:0 10px 30px rgb(10 15 30 / .22);max-width:340px;white-space:normal' });
+/* courbe en aire : pts = [{ v, x, titre, detail }] */
+function aire(el, pts, { couleur, clair, marche, pas }) {
+  const min = Math.min(0, ...pts.map(p => p.v)), t = clair ? 'rgba(255,255,255,.82)' : coul('--encre-2');
+  return graphe(el, { grid: { left: 6, right: 10, top: 14, bottom: 26 }, tooltip: { trigger: 'axis', ...bulle(), axisPointer: { lineStyle: { color: t, type: 'solid' } }, formatter: a => { const p = pts[a[0].dataIndex]; return `<b>${ech(p.titre)}</b><br><span style="font-size:18px;font-weight:750">${eur(p.v)}</span>${p.detail ? `<br>${ech(p.detail)}` : ''}`; } },
+    xAxis: { type: 'category', data: pts.map(p => p.x), boundaryGap: false, axisLine: { show: min < 0, lineStyle: { color: t } }, axisTick: { show: false }, axisLabel: { color: t, fontSize: 13, interval: pas || 'auto', alignMinLabel: 'left', alignMaxLabel: 'right' } }, yAxis: { type: 'value', show: false, min },
+    series: [{ type: 'line', data: pts.map(p => p.v), step: marche ? 'end' : false, smooth: marche ? false : .35, smoothMonotone: 'x', symbol: 'circle', symbolSize: 9, showSymbol: pts.length < 3, itemStyle: { color: couleur, borderColor: clair ? couleur : coul('--carte'), borderWidth: 2 }, lineStyle: { width: 3, color: couleur }, areaStyle: { color: new Lib.echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: couleur + '55' }, { offset: 1, color: couleur + '00' }]) } }] });
+}
+
+/* ---------- Ossature ---------- */
+function avis(t) { const a = $('#avis'); a.textContent = t; a.classList.add('vu'); clearTimeout(avis.m); avis.m = setTimeout(() => a.classList.remove('vu'), 3800); }
+function etatFichier() {
+  const e = $('#etat'); if (!e) return; const h = new Date(ecrit).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  e.textContent = !local ? 'Ce navigateur ne garde rien : enregistrez le fichier' : D.enregistre > ecrit ? 'Gardé dans ce navigateur, pas encore dans le fichier' : poignee ? `Fichier à jour, ${h}` : 'Fichier à jour'; e.classList.toggle('afaire', D.enregistre > ecrit);
+}
+function boutons() { const a = $('[data-a=annuler]'), r = $('[data-a=refaire]'); if (a) { a.disabled = !passe.length; r.disabled = !futur.length; } etatFichier(); }
+function theme() { setTimeout(() => graphes.length && rendre()); const s = D.theme === 'sombre' || (D.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = s ? 'dark' : 'light'; document.documentElement.dataset.couleur = D.couleur; }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
+function rendre() {
+  const y = scrollY, x = $('.defile')?.scrollLeft, act = document.activeElement?.dataset?.f, pos = act && document.activeElement.selectionStart;
+  $('#lat').innerHTML = `<div class="marque"><i>${ic(I.budget)}</i>Budget Planner</div><nav class="onglets" aria-label="Onglets"><span class="pastille"></span>${ONGLETS.map(([k, n]) => `<a href="#${k}" ${k === onglet ? 'aria-current="page"' : ''}>${ic(I[k])}${n}</a>`).join('')}</nav>
+    <div class="pied"><p id="etat" role="status"></p><button class="b" data-a="enregistrer" title="Ctrl+S">${ic(I.save)}Enregistrer</button></div>`;
+  $('#haut').innerHTML = `<nav class="annees" aria-label="Année">${Object.keys(D.annees).sort().map(a => `<button data-a="annee" data-v="${ech(a)}" aria-pressed="${a === D.annee}">${ech(a)}</button>`).join('')}</nav>
+    <button class="cherche" data-a="palette">${ic(I.cherche)}<span>Aller à, chercher…</span><kbd>Ctrl K</kbd></button>
+    <div class="outils"><button class="ib" data-a="annuler" title="Annuler (Ctrl+Z)" aria-label="Annuler">${ic(I.annuler)}</button><button class="ib" data-a="refaire" title="Rétablir (Ctrl+Y)" aria-label="Rétablir">${ic(I.refaire)}</button><button class="b" data-a="nouvelle">${ic(I.plus)}Transaction</button></div>`;
+  graphes.splice(0).forEach(g => g.dispose());
+  $('#vue').innerHTML = (D.vierge ? `<section class="bloc depart"><div><h2>Commencez par vos données</h2><p>Ce que vous ouvrez ici reste dans ce navigateur. Rien n'est envoyé sur internet.</p></div><button class="b" data-a="ouvrirFichier">Ouvrir mon fichier .html</button><button class="b s" data-a="importer">Importer un classeur .xlsx</button></section>` : '') + { parametres, memo, previsionnel, transactions, budget, epargnes, credits }[onglet](); boutons();
+  for (const z of $$('.mois, .annees')) { const b = $('[aria-pressed=true]', z); if (b) z.scrollLeft = b.offsetLeft - z.offsetLeft - z.clientWidth / 2 + b.offsetWidth / 2; }
+  chiffres(); pastille(); if (onglet === 'budget') { courbe(); flux(); } if (onglet === 'epargnes') evolution(); if (onglet === 'credits') desendetter();
+  if (neufVue) { neufVue = false; entree(); }
+  scrollTo(0, y); if (x && $('.defile')) $('.defile').scrollLeft = x;
+  if (act) { const e = $(`[data-f="${CSS.escape(act)}"]`); if (e) { e.focus({ preventScroll: true }); try { if (e.type === 'text' || e.type === 'search') e.setSelectionRange(pos, pos); } catch { /* champ sans curseur */ } } }
+}
+const choixMois = annuel => `<div class="mois${annuel ? '' : ''}" role="group" aria-label="Période">${Array.from({ length: annuel ? 13 : 12 }, (_, i) => `<button data-a="mois" data-v="${i}" aria-pressed="${mois === i}">${i === 12 ? 'Année' : court(i)}</button>`).join('')}</div>`;
+const periode = i => i === 12 ? `Du ${jma(Y.debut)} au ${jma(finAn())}` : `Du ${jma(per(i).debut)} au ${jma(per(i).fin)}`;
+const opt = (v, n, s) => `<option value="${ech(v)}" ${v === s ? 'selected' : ''}>${ech(n)}</option>`;
+const optCats = (types, s, vide) => (vide ? opt('', vide, s) : '') + [...types].map(t => `<optgroup label="${TITRES[t]}">${Y.cats.filter(c => c.type === t).map(c => opt(c.id, c.nom, s)).join('')}</optgroup>`).join('');
+const optCpt = (s, ext) => (ext ? opt('', ext, s) : '') + Y.comptes.map(c => opt(c.id, c.nom, s)).join('');
+/* champ lié : data-b = chemin, data-k = nature */
+const champ = (b, v, k = 'eur', plus = '') => `<input data-b="${ech(b)}" data-f="${ech(b)}" data-k="${k}" value="${ech(k === 'eur' ? cm(v) : v ?? '')}" ${k === 'eur' ? 'inputmode="decimal" class="num"' : ''} ${k === 'date' ? 'type="date"' : 'type="text"'} autocomplete="off" ${plus}>`;
+const cocher = (b, v, nom) => `<input type="checkbox" data-b="${ech(b)}" data-f="${ech(b)}" data-k="bool" ${v ? 'checked' : ''} aria-label="${ech(nom)}">`;
+
+/* ---------- 1. Paramètres ---------- */
+function parametres() {
+  const ans = Object.keys(D.annees).sort(), prec = ans[ans.indexOf(D.annee) - 1];
+  return `<header class="tete"><h1>Paramètres ${ech(D.annee)}</h1></header><div class="grille p3 large3"><section class="bloc"><h2>Date de départ</h2><p class="aide">Elle fixe le premier jour de chaque mois budgétaire.</p><label class="lg">Premier jour<span>${champ('debut', Y.debut, 'date')}</span></label>
+      <label class="lg">Mon budget commence avant le 1er du mois${cocher('avant', Y.avant, 'Commence avant le 1er')}</label><p class="aide">${nomMois(0, true)} va du ${jma(per(0).debut)} au ${jma(per(0).fin)}.</p></section>
+    <section class="bloc"><h2>Comptes bancaires</h2><table><thead><tr><th>Compte</th><th>Épargne</th><th class="n">Solde de départ</th><th></th></tr></thead><tbody>${Y.comptes.map((c, i) => `<tr><td>${champ(`comptes.${i}.nom`, c.nom, 'txt', 'aria-label="Nom du compte"')}</td><td>${cocher(`comptes.${i}.epargne`, c.epargne, `${c.nom} est un compte épargne`)}</td><td class="n">${champ(`comptes.${i}.solde`, c.solde, 'eur', `aria-label="Solde de départ, ${ech(c.nom)}"`)}</td><td>${suppr('compte', c.id, c.nom)}</td></tr>`).join('')}</tbody></table>
+      <button class="lien" data-a="plusCompte">${ic(I.plus)}Ajouter un compte</button><p class="aide">Le premier compte est le compte courant principal.</p>${prec ? `<button class="b s" data-a="reporter">Reprendre les soldes de fin ${ech(prec)}</button>` : ''}</section>
+    <section class="bloc"><h2>Affectation des épargnes de départ</h2><table><thead><tr><th class="n">Montant</th><th>Catégorie</th><th>Sur le compte</th><th></th></tr></thead><tbody>${Y.epargneDepart.map((e, i) => `<tr><td class="n">${champ(`epargneDepart.${i}.m`, e.m, 'eur', 'aria-label="Montant"')}</td><td><select data-b="epargneDepart.${i}.c" aria-label="Catégorie">${optCats('E', e.c)}</select></td><td><select data-b="epargneDepart.${i}.compte" aria-label="Compte">${optCpt(e.compte)}</select></td><td>${suppr('affect', i, 'cette affectation')}</td></tr>`).join('')}</tbody></table>${Y.cats.some(c => c.type === 'E') ? `<button class="lien" data-a="plusAffect">${ic(I.plus)}Ajouter une affectation</button>` : ''}</section></div>
+    <h1>Mes catégories de budget</h1><div class="grille p-cats">${['R', 'E', 'F', 'D'].map(t => `<section class="bloc c-${t}"><h2>${TITRES[t]}</h2>${t === 'F' ? '<p class="aide">La case marque un crédit.</p>' : ''}<ul class="cats">${Y.cats.map((c, i) => c.type !== t ? '' : `<li>${t === 'F' ? cocher(`cats.${i}.credit`, c.credit, `${c.nom} est un crédit`) : ''}${champ(`cats.${i}.nom`, c.nom, 'txt', 'aria-label="Nom de la catégorie"')}${suppr('cat', c.id, c.nom)}</li>`).join('')}</ul><button class="lien" data-a="plusCat" data-v="${t}">${ic(I.plus)}Ajouter</button></section>`).join('')}</div>
+    <h1>Fichier et affichage</h1><div class="grille p3"><section class="bloc"><h2>Couleur</h2><div class="teintes">${Object.entries(COULEURS).map(([k, n]) => `<button data-a="couleur" data-v="${k}" data-couleur="${k}" aria-pressed="${D.couleur === k}"><i></i>${n}</button>`).join('')}</div>
+      <label class="lg">Thème<select data-a="theme">${opt('auto', "Comme l'ordinateur", D.theme)}${opt('clair', 'Clair', D.theme)}${opt('sombre', 'Sombre', D.theme)}</select></label></section>
+    <section class="bloc"><h2>Années</h2><p class="aide">Une nouvelle année reprend les catégories, le prévisionnel, le mémo et les soldes de fin de la dernière année.</p><button class="b s" data-a="nouvelleAnnee">Créer ${+ans.at(-1) + 1}</button> <button class="b s" data-a="importer">Importer un classeur .xlsx</button><p class="aide">L'import remplace l'année du classeur choisi.</p></section>
+    <section class="bloc"><h2>Sauvegarde</h2><p class="aide">Vos changements restent dans ce navigateur. « Enregistrer le fichier » les écrit dans une copie du fichier, à garder ou à déplacer sur un autre ordinateur.</p><button class="b s" data-a="ouvrirFichier">Ouvrir un fichier .html</button> <button class="b s" data-a="csv">Exporter ${ech(D.annee)} en .csv</button></section></div>`;
+}
+const suppr = (quoi, id, nom) => `<button class="ib sup" data-a="supprimer" data-q="${quoi}" data-v="${ech(id)}" aria-label="Supprimer ${ech(nom)}" title="Supprimer">${ic(I.x)}</button>`;
+
+/* ---------- 2. Mémo ---------- */
+function memo() {
+  return `<header class="tete"><h1>Mémo ${ech(D.annee)}</h1></header><p class="aide">Les dépenses annuelles ou exceptionnelles à ne pas oublier. Ces montants n'entrent pas dans les calculs.</p><div class="grille p4">${Y.memo.map((l, m) => { const t = l.reduce((a, x) => a + (x.m || 0), 0); return `<section class="bloc${m === mois ? ' ici' : ''}"><h2>${nomMois(m)}${t ? `<em>${eur(t)}</em>` : ''}</h2><ul class="cats">${l.map((x, i) => `<li class="${x.ok ? 'fait' : ''}">${cocher(`memo.${m}.${i}.ok`, x.ok, x.t)}${champ(`memo.${m}.${i}.t`, x.t, 'txt', 'aria-label="Description"')}${champ(`memo.${m}.${i}.m`, x.m, 'eur', 'placeholder="montant" aria-label="Montant"')}${suppr('memo', `${m}.${i}`, x.t)}</li>`).join('')}</ul><button class="lien" data-a="plusMemo" data-v="${m}">${ic(I.plus)}Ajouter</button></section>`; }).join('')}</div>`;
+}
+
+/* ---------- 3. Prévisionnel ---------- */
+function previsionnel() {
+  const ms = [...Array(12).keys()], r = {}; for (const t of 'RFDE') r[t] = ms.map(m => totP(t, m));
+  const depart = ms.map(m => Y.soldesMois[m] ?? 0), dispo = ms.map(m => depart[m] + r.R[m] - r.F[m] - r.D[m] - r.E[m]), S = a => a.reduce((x, y) => x + y, 0), ici = m => m === mois ? ' class="ici"' : '';
+  const rang = (n, v, tot, aide) => `<tr class="tt"><th${aide ? ` title="${aide}"` : ''}>${n}</th>${v.map((x, m) => `<td${ici(m)}>${typeof x === 'string' ? x : M(x)}</td>`).join('')}<td>${tot}</td></tr>`;
+  return `<header class="tete"><h1>Prévisionnel ${ech(D.annee)}</h1></header><p class="aide">Entrée descend d'une ligne. Ctrl + Entrée recopie le montant jusqu'à la fin de l'année.</p><div class="defile"><table class="prev"><thead><tr><th>Catégorie</th>${ms.map(m => `<th class="n${m === mois ? ' ici' : ''}">${nomMois(m)}</th>`).join('')}<th class="n">Total annuel</th></tr></thead><tbody>
+    <tr><th>Solde de début de mois</th>${ms.map(m => `<td${ici(m)}>${champ(`soldesMois.${m}`, Y.soldesMois[m], 'eur', `data-g="s.${m}" placeholder="0,00" aria-label="Solde de début, ${nomMois(m)}"`)}</td>`).join('')}<td></td></tr>
+    ${rang('Montant total disponible', dispo, '', 'Solde de début + revenus − factures − dépenses − épargnes')}${rang('Épargne de la période', r.E, M(S(r.E)))}${rang("Taux d'épargne", ms.map(m => r.R[m] ? pct(r.E[m] / r.R[m]) : '0 %'), S(r.R) ? pct(S(r.E) / S(r.R)) : '0 %')}
+    ${['R', 'F', 'D', 'E'].map(t => `<tr class="sec t-${t}"><th>${TITRES[t]}</th>${r[t].map((x, m) => `<td${ici(m)}>${M(x)}</td>`).join('')}<td>${M(S(r[t]))}</td></tr>${Y.cats.filter(c => c.type === t).map(c => `<tr><th title="${ech(c.nom)}">${ech(c.nom)}</th>${ms.map(m => `<td${ici(m)}>${champ(`prevu.${c.id}.${m}`, Y.prevu[c.id]?.[m] || null, 'eur', `data-g="${c.id}.${m}" aria-label="${ech(c.nom)}, ${nomMois(m)}"`)}</td>`).join('')}<td>${M(prevuC(c.id, 12))}</td></tr>`).join('')}`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- 4. Transactions ---------- */
+const sa = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const neuve = () => { const p = mois < 12 ? per(mois) : { debut: Y.debut, fin: finAn() }, t = auj(); return { id: '', ok: false, d: t >= p.debut && t <= p.fin ? t : p.debut, m: null, t: 'D', c: '', de: Y.comptes[0]?.id || '', vers: '', n: '' }; };
+function comptesPour(o) { // comptes habituels selon le type
+  const cc = Y.comptes[0]?.id || '', nom = cat(o.c)?.nom, ep = (Y.comptes.find(c => c.epargne && c.nom === nom) || Y.comptes.find(c => c.epargne))?.id || '';
+  [o.de, o.vers] = { R: ['', cc], B: ['', cc], F: [cc, ''], D: [cc, ''], E: [cc, ep], X: [ep, cc], T: [cc, ep] }[o.t];
+}
+const lireLigne = z => { const v = k => $(`[data-l=${k}]`, z), o = saisie; o.ok = v('ok').checked; o.d = v('d').value; const t = v('m').value.trim(); o.m = t ? C.lireMontant(t) : null; o.faux = t && o.m === null; o.t = v('t').value; o.c = o.t === 'T' ? '' : v('c').value; o.de = v('de').value; o.vers = v('vers').value; o.n = v('n').value.trim(); return o; };
+function ligneEdit(o, nouv) {
+  return `<tr class="edit" data-id="${ech(o.id)}"><td><input type="checkbox" data-l="ok" ${o.ok ? 'checked' : ''} aria-label="Passée en banque"></td><td><input type="date" data-l="d" value="${o.d}" aria-label="Date"></td><td><input data-l="m" inputmode="decimal" class="num" value="${cm(o.m)}" placeholder="montant" aria-label="Montant" autocomplete="off"></td>
+    <td><select data-l="t" aria-label="Type">${Object.entries(TYPES).map(([k, n]) => opt(k, n, o.t)).join('')}</select></td><td><select data-l="c" aria-label="Catégorie" ${o.t === 'T' ? 'disabled' : ''}>${o.t === 'T' ? opt('', '', '') : optCats(CATDE[o.t], o.c, 'Choisir')}</select></td>
+    <td><select data-l="de" aria-label="Depuis">${optCpt(o.de, 'Externe')}</select></td><td><select data-l="vers" aria-label="Vers">${optCpt(o.vers, 'Externe')}</select></td><td><input data-l="n" value="${ech(o.n)}" placeholder="description" aria-label="Description" autocomplete="off"></td>
+    <td class="act"><button class="b carre" data-a="valider" title="${nouv ? 'Ajouter' : 'Valider'} (Entrée)" aria-label="${nouv ? 'Ajouter' : 'Valider'}">${ic(nouv ? I.plus : I.ok)}</button>${nouv ? '' : `<button class="ib" data-a="fermerLigne" aria-label="Ne pas modifier" title="Échap">${ic(I.x)}</button>`}</td></tr>`;
+}
+function filtrees() {
+  const q = sa(f.q.trim());
+  return opsDe(mois).filter(o => (!f.t || o.t === f.t) && (!f.c || o.c === f.c) && (!f.cp || o.de === f.cp || o.vers === f.cp) && (!f.etat || (f.etat === 'vide' ? o.m === null : (f.etat === 'oui') === !!o.ok)) && (!q || sa(`${cat(o.c)?.nom || ''} ${o.n || ''} ${TYPES[o.t]} ${cm(o.m)} ${jj(o.d)}`).includes(q)))
+    .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+}
+function transactions() {
+  if (!edite) saisie ||= neuve(); const l = filtrees(), hors = Y.ops.filter(o => !dansAn(o)).length;
+  const s = l.reduce((a, o) => a + (o.m || 0) * ({ R: 1, B: 1, F: -1, D: -1 }[o.t] || 0), 0), vides = l.filter(o => o.m === null).length;
+  return `<header class="tete"><h1>Transactions <small>${periode(mois)}</small></h1>${choixMois(true)}</header>
+    <div class="filtres"><input type="search" data-fi="q" data-f="q" placeholder="Chercher un nom, un montant, une date" value="${ech(f.q)}" aria-label="Chercher"><select data-fi="t" aria-label="Type">${opt('', 'Tous les types', f.t)}${Object.entries(TYPES).map(([k, n]) => opt(k, n, f.t)).join('')}</select><select data-fi="c" aria-label="Catégorie">${optCats('RFDE', f.c, 'Toutes les catégories')}</select><select data-fi="cp" aria-label="Compte">${optCpt(f.cp, 'Tous les comptes')}</select>
+    <select data-fi="etat" aria-label="État">${[['', 'Cochées ou non'], ['non', 'Pas encore passées'], ['oui', 'Passées en banque'], ['vide', 'Sans montant']].map(([v, n]) => opt(v, n, f.etat)).join('')}</select>${Object.values(f).some(Boolean) ? '<button class="b s" data-a="sansFiltre">Effacer</button>' : ''}</div>
+    <p class="resume"><b>${pl(l.length, 'transaction', 'transactions')}</b>, entrées moins sorties ${M(s)}${vides ? `, <button class="lien" data-a="vides">${vides} sans montant</button>` : ''}${hors ? `. ${pl(hors, 'transaction a une date', 'transactions ont une date')} hors de l'année.` : ''}${mois < 12 && mois > 0 ? `<button class="b s" data-a="recopier">Recopier ${nomMois(mois - 1).toLowerCase()}</button>` : ''}</p>
+    <div class="defile"><table class="tr"><thead><tr><th title="Passée en banque">OK</th><th>Date</th><th class="n">Montant</th><th>Type</th><th>Catégorie</th><th>Depuis</th><th>Vers</th><th>Description</th><th></th></tr></thead><tbody>${edite ? '' : ligneEdit(saisie, true)}
+    ${l.map(o => o.id === edite ? ligneEdit(saisie) : `<tr data-id="${ech(o.id)}" class="${o.ok ? '' : 'attente'}${o.m === null ? ' vide' : ''}"><td><input type="checkbox" data-a="ok" ${o.ok ? 'checked' : ''} aria-label="${ech(cat(o.c)?.nom || TYPES[o.t])}, passée en banque"></td><td data-a="ligne">${jj(o.d)}</td><td data-a="ligne" class="n ${'RB'.includes(o.t) ? 'plus' : ''}">${o.m === null ? '<i class="afaire">à compléter</i>' : `<b>${eur(o.m)}</b>`}</td><td data-a="ligne"><span class="puce t-${{ B: 'D', X: 'E' }[o.t] || o.t}">${TYPES[o.t]}</span></td><td data-a="ligne"><span class="nom">${icCat(cat(o.c)?.nom, o.t)}<b>${ech(cat(o.c)?.nom || '')}</b></span></td><td data-a="ligne">${ech(nomC(o.de))}</td><td data-a="ligne">${ech(nomC(o.vers))}</td><td data-a="ligne">${ech(o.n)}</td><td class="act"><button class="ib mod" data-a="ligne" aria-label="Modifier" title="Modifier">${ic(I.modif)}</button>${suppr('op', o.id, 'la transaction')}</td></tr>`).join('')}</tbody></table></div>${l.length ? '' : '<p class="aide">Aucune transaction ici. Remplissez la première ligne du tableau pour en ajouter une.</p>'}`;
+}
+
+/* ---------- 5. Budget ---------- */
+function budget() {
+  const ops = opsDe(mois), r = C.reel(ops), R = {}, P = {}; for (const t of 'RFDE') { R[t] = totR(r, t); P[t] = totP(t, mois); }
+  const cc = Y.comptes[0], act = cc ? reelC(cc.id) : 0, ven = cc ? avenirC(cc.id, mois) : 0, sorties = R.F + R.D, ben = R.R - sorties, parts = R.F + R.D + Math.max(0, R.E);
+  const eff = ops.reduce((a, o) => o.t === 'E' ? a + o.m : a, 0), rep = ops.reduce((a, o) => o.t === 'X' ? a + o.m : a, 0);
+  const encours = (mois === 12 ? finAn() : per(mois).fin) >= auj();
+  const ecart = (t, p, x) => t === 'F' || t === 'D' ? p - x : x - p, bon = (t, p, x) => t === 'F' || t === 'D' ? x <= p : x >= p;
+  const barre = (t, x, p) => { const m = Math.max(Math.abs(x), p, 1), trop = p > 0 && x > p && (t === 'F' || t === 'D'); return `<i><u class="t-${t}" style="width:${Math.max(0, trop ? p : x) / m * 100}%"></u>${trop ? `<u class="trop" style="width:${(x - p) / m * 100}%"></u>` : ''}</i>`; };
+  const tab = t => { const l = Y.cats.filter(c => c.type === t && (D.zeros || prevuC(c.id, mois) || r[c.id])); return `<section class="bloc detail"><h2>${TITRES[t]}</h2><table><thead><tr><th>Catégorie</th><th class="n">Prévu</th><th class="n">Réel</th><th class="n">Écart</th></tr></thead><tbody><tr class="tt"><th>Total</th><td class="n">${M(P[t])}</td><td class="n">${M(R[t])}</td><td class="n">${M(ecart(t, P[t], R[t]))}</td></tr>${l.map(c => { const p = prevuC(c.id, mois), x = r[c.id] || 0; return `<tr><td><button class="nom" data-a="voirCat" data-v="${ech(c.id)}" title="Voir les transactions">${icCat(c.nom, t)}<span>${ech(c.nom)}<span class="mini">${barre(t, x, p)}</span></span></button></td><td class="n">${M(p)}</td><td class="n"><b>${M(x)}</b></td><td class="n">${M(ecart(t, p, x))}</td></tr>`; }).join('')}</tbody></table></section>`; };
+  return `<header class="tete"><h1>${mois === 12 ? `Budget ${ech(D.annee)}` : nomMois(mois, true)} <small>${periode(mois)}</small></h1>${choixMois(true)}</header>
+    <div class="grille tdb"><section class="bloc solde"><h2>${ech(cc?.nom || 'Compte')}</h2><strong class="geant">${nf('act', act)}</strong><p>en banque aujourd'hui</p>
+      <dl><div><dt>Solde réel à venir</dt><dd>${nf('ven', ven)}</dd></div><div><dt>Encore en attente</dt><dd>${eur(ven - act)}</dd><span class="sr">${eur(ven - act)} en attente</span></div><div><dt>Factures et dépenses</dt><dd>${nf('sor', sorties)}</dd></div></dl><div id="courbe" class="gr" role="img" aria-label="Solde du compte jour par jour"></div></section>
+    <section class="bloc bilan"><h2>Réel et prévu</h2>${['R', 'F', 'D', 'E'].map(t => `<div class="barre"><span>${TITRES[t]}</span><b>${nf('b' + t, R[t])}</b>${barre(t, R[t], P[t])}<small>${P[t] ? `prévu ${eur(P[t])}` : 'rien de prévu'}</small>${P[t] ? `<small class="${bon(t, P[t], R[t]) ? 'bon' : encours && 'RE'.includes(t) ? '' : 'neg'}">${bon(t, P[t], R[t]) ? 'dans le budget' : t === 'F' || t === 'D' ? `dépassé de ${eur(R[t] - P[t])}` : `${encours ? 'encore' : 'il manque'} ${eur(P[t] - R[t])}${encours ? ' à venir' : ''}`}</small>` : '<small></small>'}</div>`).join('')}
+      <p class="cle ${ben < 0 ? 'perte' : ''}">${ic(ben < 0 ? I.bas : I.haut)}<strong>${nf('ben', ben)}</strong><span>${ben < 0 ? 'de perte' : 'de bénéfice'} sur la période</span></p></section></div>
+    <section class="bloc"><h2>Où va l'argent</h2>${R.R > 0 || sorties > 0 ? `<div id="flux" class="gr" role="img" aria-label="Flux des revenus vers les factures, les dépenses et l'épargne ; les montants sont dans les tableaux"></div>` : '<p class="aide">Rien à montrer sur cette période : ajoutez des transactions.</p>'}</section>
+    <div class="grille duo eg"><section class="bloc"><h2>Répartition et épargne</h2>${parts ? `<div class="part">${[['F', R.F], ['D', R.D], ['E', Math.max(0, R.E)]].map(([t, v]) => v > 0 ? `<i class="t-${t}" style="flex:${v}"></i>` : '').join('')}</div><ul class="leg">${[['F', R.F], ['D', R.D], ['E', Math.max(0, R.E)]].map(([t, v]) => `<li><i class="t-${t}"></i>${TITRES[t]}<b>${pct(v / parts)}</b></li>`).join('')}</ul>` : '<p class="aide">Rien à répartir sur cette période.</p>'}<p class="phrase"><b>${eur(Math.abs(R.E))}</b> ${R.E < 0 ? "repris sur l'épargne" : 'mis de côté'}${R.R ? `, soit ${pct(Math.abs(R.E) / R.R)} des revenus` : ''}. ${eur(eff)} d'effort d'épargne et ${eur(rep)} d'épargne utilisée.</p></section>
+    <section class="bloc"><h2>Soldes des comptes</h2><table><thead><tr><th>Compte</th><th class="n">Réel</th><th class="n">À venir</th></tr></thead><tbody><tr class="tt"><th>Total</th><td class="n">${M(Y.comptes.reduce((a, c) => a + reelC(c.id), 0))}</td><td class="n">${M(Y.comptes.reduce((a, c) => a + avenirC(c.id, mois), 0))}</td></tr>${Y.comptes.map(c => `<tr><td>${ech(c.nom)}</td><td class="n"><b>${M(reelC(c.id))}</b></td><td class="n">${M(avenirC(c.id, mois))}</td></tr>`).join('')}</tbody></table></section></div>
+    <div class="entre"><h1>Détail par catégorie</h1><label class="lg court"><input type="checkbox" class="inter" data-a="zeros" ${D.zeros ? 'checked' : ''}>Afficher les catégories à zéro</label></div>
+    <div class="grille duo">${tab('F')}<div class="pile">${tab('R')}${tab('D')}${tab('E')}</div></div>`;
+}
+function courbe() {
+  const el = $('#courbe'), cc = Y.comptes[0]; if (!el || !cc) return; const p = mois === 12 ? { debut: Y.debut, fin: finAn() } : per(mois), par = {}; let s = cc.solde; for (const o of Y.ops) if (o.d < p.debut) s += C.effet(o, cc.id); else if (o.d <= p.fin) (par[o.d] ||= []).push(o);
+  const pts = [], fc = fD({ day: 'numeric', month: 'short' }); for (let d = p.debut; d <= p.fin; d = C.plusJours(d, 1)) { const l = par[d] || []; for (const o of l) s += C.effet(o, cc.id); pts.push({ v: s, x: fc(d), titre: jma(d), detail: l.slice(0, 4).map(o => `${cat(o.c)?.nom || TYPES[o.t]} ${o.m === null ? 'à compléter' : eur(o.m)}`).join(', ') + (l.length > 4 ? '…' : '') }); }
+  aire(el, pts, { couleur: '#FFFFFF', clair: true, marche: mois < 12 });
+}
+/* Flux de l'argent (diagramme de Sankey d'ECharts) */
+function flux() {
+  const el = $('#flux'); if (!el) return; const r = C.reel(opsDe(mois)), n = [], l = [], id = {}, ajout = (nom, t, v, cat) => { const k = `${t}:${nom}`; if (!id[k]) { id[k] = 1; n.push({ name: k, nom, v, cat, itemStyle: { color: coul(`--t${t[0]}`) } }); } return k; }, lien = (a, b, v, t) => { if (v > 0) l.push({ source: a, target: b, value: v, lineStyle: { color: coul(`--t${t}`) } }); };
+  const groupe = (t, max) => { const x = Y.cats.filter(c => c.type === t && r[c.id] > 0).map(c => ({ nom: c.nom, v: r[c.id], id: c.id })).sort((a, b) => b.v - a.v); if (x.length > max + 1) { const q = x.splice(max); x.push({ nom: `${q.length} autres`, v: q.reduce((a, c) => a + c.v, 0) }); } return x; };
+  const S = x => x.reduce((a, c) => a + c.v, 0), G = { R: groupe('R', 6), F: groupe('F', 9), D: groupe('D', 7), E: groupe('E', 5) }, sortie = S(G.F) + S(G.D) + S(G.E), repris = Y.cats.reduce((a, c) => c.type === 'E' && r[c.id] < 0 ? a - r[c.id] : a, 0), entre = S(G.R) + repris, total = Math.max(entre, sortie), M0 = ajout('Argent du mois', 'R0', total);
+  G.R.forEach(c => lien(ajout(c.nom, 'R', c.v, c.id), M0, c.v, 'R')); if (repris) lien(ajout("Repris sur l'épargne", 'E1', repris), M0, repris, 'E'); if (sortie > entre) lien(ajout('Puisé sur le solde', 'N1', sortie - entre), M0, sortie - entre, 'N');
+  for (const t of 'FDE') { const v = S(G[t]); if (!v) continue; const k = ajout(TITRES[t], t + '0', v); lien(M0, k, v, t); G[t].forEach(c => lien(k, ajout(c.nom, t, c.v, c.id), c.v, t)); } if (entre > sortie) lien(M0, ajout('Reste', 'N2', entre - sortie), entre - sortie, 'N');
+  const fin = Math.max(G.R.length, G.F.length + G.D.length + G.E.length + 1); el.style.height = Math.max(330, Math.min(820, fin * 36)) + 'px'; const par = Object.fromEntries(n.map(x => [x.name, x])), etroit = el.clientWidth < 800;
+  const g = graphe(el, { tooltip: { trigger: 'item', ...bulle(), formatter: q => q.dataType === 'edge' ? `${ech(par[q.data.source].nom)} vers ${ech(par[q.data.target].nom)}<br><b>${eur(q.value)}</b>` : `<b>${ech(par[q.name].nom)}</b><br>${eur(par[q.name].v)}${entre ? `, ${pct(par[q.name].v / entre)} des entrées` : ''}` },
+    series: [{ type: 'sankey', left: 4, right: etroit ? 150 : 250, top: 8, bottom: 8, nodeWidth: 14, nodeGap: 17, draggable: false, layoutIterations: 40, data: n, links: l, itemStyle: { borderWidth: 0, borderRadius: 4 }, lineStyle: { opacity: .24, curveness: .5 }, emphasis: { focus: 'adjacency', lineStyle: { opacity: .5 } }, label: { color: coul('--encre'), fontSize: 13.5, distance: 9, formatter: q => `{n|${par[q.name].nom}}  {v|${eur(par[q.name].v)}}`, rich: { n: { fontWeight: 600, color: coul('--encre'), fontSize: 13.5 }, v: { color: coul('--encre-2'), fontSize: 13.5 } } } }] });
+  g?.on('click', q => { const c = par[q.name]?.cat; if (c) ACTIONS.voirCat({ dataset: { v: c } }); });
+}
+
+/* ---------- 6. Épargnes ---------- */
+function epargnes() {
+  const ce = Y.comptes.filter(c => c.epargne), l = Y.cats.map((c, i) => ({ c, i })).filter(x => x.c.type === 'E').map(({ c }) => { const d = epDepart(c.id, compteEp), k = epCumul(c.id, compteEp), o = Y.objectifs[c.id] || 0; return { c, d, k, t: d + k, o }; }), S = k => l.reduce((a, x) => a + x[k], 0);
+  return `<header class="tete"><h1>Épargnes ${ech(D.annee)}</h1></header><div class="grille tdb"><section class="bloc solde ep-s"><h2>En épargne</h2><strong class="geant">${nf('ep', ce.reduce((a, c) => a + reelC(c.id), 0))}</strong><p>${S('k') < 0 ? `${eur(-S('k'))} repris` : `${eur(S('k'))} épargnés`} cette année</p><div id="evo" class="gr" role="img" aria-label="Total de l'épargne à la fin de chaque mois"></div></section>
+    <section class="bloc"><h2>Comptes épargne</h2><div class="cptes">${ce.map(c => { const v = reelC(c.id), t = ce.reduce((a, x) => a + Math.max(0, reelC(x.id)), 0) || 1; return `<div class="barre"><span>${ech(c.nom)}</span><b>${eur(v)}</b><i><u class="t-E" style="width:${Math.max(0, v) / t * 100}%"></u></i><small>${pct(Math.max(0, v) / t)} du total</small></div>`; }).join('') || '<p class="aide">Aucun compte épargne : cochez-les dans Paramètres.</p>'}</div></section></div>
+    <div class="filtres"><label class="lg court">Compte<select data-a="compteEp">${optCpt(compteEp, 'Global')}</select></label></div>
+    <div class="defile"><table class="ep"><thead><tr><th>Catégorie</th><th class="n">Solde de départ</th><th class="n">Objectif</th><th class="n">Cumul annuel</th><th class="n">Total en épargne</th><th class="n">Reste à épargner</th><th>Progression</th></tr></thead><tbody>${l.map(x => `<tr><th><span class="nom">${icCat(x.c.nom, 'E')}<span>${ech(x.c.nom)}</span></span></th><td class="n">${M(x.d)}</td><td class="n">${champ(`objectifs.${x.c.id}`, x.o || null, 'eur', `placeholder="aucun" aria-label="Objectif, ${ech(x.c.nom)}"`)}</td><td class="n">${M(x.k)}</td><td class="n"><b>${M(x.t)}</b></td><td class="n">${x.o ? M(Math.max(0, x.o - x.t)) : ''}</td><td>${x.o ? jauge(x.t / x.o) : ''}</td></tr>`).join('')}<tr class="tt"><th>Total</th><td class="n">${M(S('d'))}</td><td class="n">${M(S('o'))}</td><td class="n">${M(S('k'))}</td><td class="n">${M(S('t'))}</td><td></td><td></td></tr></tbody></table></div>`;
+}
+const jauge = p => `<span class="jg"><i><u style="width:${Math.max(0, Math.min(1, p)) * 100}%"></u></i>${Math.round(Math.max(0, p) * 100)} %</span>`;
+function evolution() {
+  const el = $('#evo'); if (!el) return; const cs = Y.cats.filter(c => c.type === 'E'), der = Math.max(-1, ...Array.from({ length: 12 }, (_, i) => opsDe(i).length || per(i).fin < auj() ? i : -1)), pts = [{ v: cs.reduce((a, c) => a + epDepart(c.id), 0), x: 'Départ', titre: 'Au départ' }, ...[...Array(der + 1).keys()].map(i => ({ v: cs.reduce((a, c) => a + epDepart(c.id) + epCumul(c.id, '', o => o.d <= per(i).fin), 0), x: court(i), titre: `Fin ${nomMois(i, true).toLowerCase()}` }))];
+  if (pts.length < 2) pts.push({ ...pts[0], x: '' }); aire(el, pts, { couleur: '#FFFFFF', clair: true });
+}
+
+/* ---------- 7. Crédits et dettes ---------- */
+let detteDu = [];
+function desendetter() { const el = $('#desen'); if (!el) return; const pts = [{ v: detteDu.reduce((a, d) => a + d.du, 0), x: 'Départ', titre: 'Au départ' }, ...Array.from({ length: 12 }, (_, i) => ({ v: detteDu.reduce((a, d) => a + Math.max(0, d.du - Y.ops.reduce((b, o) => o.c === d.id && o.d <= per(i).fin ? b + (o.t === 'B' ? -o.m : o.m) : b, 0)), 0), x: court(i), titre: `Fin ${nomMois(i, true).toLowerCase()}`, detail: 'reste dû' }))]; aire(el, pts, { couleur: coul('--tF') }); }
+function credits() {
+  const l = Y.cats.filter(c => c.type === 'F' && c.credit).map(c => { const x = Y.credits[c.id] || {}, total = (x.capital || 0) + (x.interets || 0), an = Y.ops.reduce((a, o) => o.c === c.id && o.ok ? a + (o.t === 'B' ? -o.m : o.m) : a, 0), fait = (x.deja || 0) + an; return { c, x, total, an, fait, du: Math.max(0, total - fait) }; });
+  const mens = l.reduce((a, y) => a + (y.x.mens || 0), 0), du = l.reduce((a, y) => a + y.du, 0), rev = totP('R', 12) || totR(C.reel(Y.ops), 'R');
+  detteDu = l.map(y => ({ id: y.c.id, du: Math.max(0, y.total - (y.x.deja || 0)) }));
+  if (!l.length) return `<h1>Crédits et dettes ${ech(D.annee)}</h1><section class="bloc"><p>Aucun crédit suivi. Pour en suivre un, ajoutez-le dans les factures de l'onglet Paramètres et cochez sa case.</p><p><a href="#parametres">Aller aux Paramètres</a></p></section>`;
+  const b = (id, k, v, n = 'eur') => champ(`credits.${id}.${k}`, v || null, n, `aria-label="${k}"`);
+  return `<h1>Crédits et dettes ${ech(D.annee)}</h1><div class="grille p3"><section class="bloc"><p class="cle"><strong>${eur(du)}</strong><span>de dettes restant dues</span></p></section><section class="bloc"><p class="cle"><strong>${eur(mens)}</strong><span>de mensualité totale</span></p></section><section class="bloc"><p class="cle"><strong>${rev ? pct(mens * 12 / rev) : '0 %'}</strong><span>de taux d'endettement, plafond recommandé 35 %</span></p></section></div><section class="bloc"><h2>Progression du désendettement</h2><div id="desen" class="gr" role="img" aria-label="Reste dû à la fin de chaque mois"></div></section>
+    <div class="defile"><table class="ep"><thead><tr><th>Crédit ou dette</th><th class="n">Capital</th><th class="n">Intérêts</th><th class="n">Durée (mois)</th><th class="n">Taux (%)</th><th class="n">Total</th><th class="n">Mensualité</th><th class="n">Déjà remboursé</th><th class="n">Cumul annuel</th><th class="n">Reste dû</th><th>Progression</th></tr></thead><tbody>${l.map(({ c, x, total, an, fait, du }) => `<tr><th>${ech(c.nom)}</th><td>${b(c.id, 'capital', x.capital)}</td><td>${b(c.id, 'interets', x.interets)}</td><td>${b(c.id, 'duree', x.duree, 'nb')}</td><td>${b(c.id, 'taux', x.taux, 'nb')}</td><td class="n">${M(total)}</td><td>${b(c.id, 'mens', x.mens)}</td><td>${b(c.id, 'deja', x.deja)}</td><td class="n">${M(an)}</td><td class="n">${M(du)}</td><td>${total ? jauge(fait / total) : ''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- Saisie ---------- */
+function ecrire(e) {
+  const k = e.dataset.k || 'txt', ch = e.dataset.b.split('.'); let v = k === 'bool' ? e.checked : e.value.trim();
+  if (k === 'eur') { v = v === '' ? null : C.lireMontant(v); if (v === null && e.value.trim()) { avis('Montant illisible. Exemple : 45,50'); e.classList.add('faux'); return false; } if (v === null && /\.(solde)$|^epargneDepart/.test(e.dataset.b)) v = 0; }
+  if (k === 'nb') v = parseFloat(v.replace(',', '.')) || 0;
+  if (k === 'date' && !/^\d{4}-\d\d-\d\d$/.test(v)) return false;
+  if (k === 'txt' && !v && /\.nom$/.test(e.dataset.b)) { avis('Le nom ne peut pas être vide.'); rendre(); return false; }
+  let o = Y; for (let i = 0; i < ch.length - 1; i++) o = o[ch[i]] ??= ch[0] === 'prevu' ? Array(12).fill(0) : {};
+  const d = ch.at(-1); if (ch[0] === 'prevu') v = v || 0; if (ch[0] === 'objectifs' && !v) delete o[d]; else o[d] = v; return true;
+}
+function valider() {
+  const z = $('tr.edit'), o = lireLigne(z), faute = (t, k) => { avis(t); $(`[data-l=${k}]`, z).focus(); };
+  if (o.faux) return faute('Montant illisible. Exemple : 45,50', 'm'); if (o.m !== null && o.m < 0) return faute('Écrivez un montant positif : le type indique le sens.', 'm');
+  if (!/^\d{4}-/.test(o.d)) return faute('Choisissez une date.', 'd'); if (o.t !== 'T' && !o.c) return faute('Choisissez une catégorie.', 'c'); if (o.de === o.vers) return faute('Choisissez deux comptes différents.', 'vers');
+  if (o.d < Y.debut || o.d > finAn()) return faute(`Cette date n'est pas dans l'année : ${periode(12).toLowerCase()}.`, 'd');
+  delete o.faux; const nouv = !edite; if (nouv) Y.ops.push({ ...o, id: nid() }); else Object.assign(Y.ops.find(x => x.id === edite), o);
+  edite = null; saisie = nouv ? { ...neuve(), d: o.d, t: o.t, de: o.de, vers: o.vers } : null; change(); if (nouv) { $('tr.edit [data-l=m]').focus(); avis('Transaction ajoutée'); }
+}
+const fermerLigne = () => { edite = null; saisie = null; rendre(); };
+
+/* ---------- Fichier ---------- */
+function page() { const j = JSON.stringify(D).replace(/</g, '\\u003c'), a = SOURCE.indexOf('>', SOURCE.indexOf('id="donnees"')) + 1; return SOURCE.slice(0, a) + j + SOURCE.slice(SOURCE.indexOf('</' + 'script>', a)); }
+function telecharger(nom, type, t) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type })); a.download = nom; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+async function enregistrer() {
+  if (document.activeElement?.dataset?.b) document.activeElement.blur(); const nom = 'Budget Planner hors ligne.html';
+  try {
+    if (window.showSaveFilePicker) { poignee ||= await showSaveFilePicker({ suggestedName: nom, types: [{ description: 'Page HTML', accept: { 'text/html': ['.html'] } }] }); const t = D.enregistre, w = await poignee.createWritable(); await w.write(page()); await w.close(); ecrit = t; }
+    else { telecharger(nom, 'text/html', page()); ecrit = D.enregistre; }
+    avis(poignee ? 'Fichier enregistré' : 'Nouvelle copie dans vos téléchargements'); etatFichier();
+  } catch (e) { if (e.name === 'AbortError') return; poignee = null; telecharger(nom, 'text/html', page()); ecrit = D.enregistre; avis('Nouvelle copie dans vos téléchargements'); etatFichier(); }
+}
+function importer() {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = '.xlsx'; i.multiple = true;
+  i.onchange = async () => { const lus = []; try { for (const x of i.files) { const a = ImportPlanner.annee(await ImportPlanner.lire(await x.arrayBuffer()), nid); lus.push([C.plusMois(a.debut.slice(0, 7), a.avant && +a.debut.slice(8) > 1 ? 1 : 0).slice(0, 4), a]); } } catch (e) { return avis(`Import impossible. ${e.message}`); }
+    const deja = lus.map(l => l[0]).filter(a => D.annees[a] && !D.vierge), faire = () => { for (const [a, y] of lus) D.annees[a] = y; if (D.vierge) { for (const a of Object.keys(D.annees)) if (!lus.some(l => l[0] === a)) delete D.annees[a]; delete D.vierge; } passe = []; futur = []; ouvrirAnnee(lus[0][0]); avantPhoto = photo(); garder(); location.hash = 'budget'; rendre(); avis(`Année ${lus.map(l => l[0]).join(', ')} importée`); };
+    deja.length ? demander(`Remplacer ${deja.join(', ')} ?`, 'Ce qui a été saisi ici pour ces années sera remplacé par le classeur.', 'Remplacer', faire) : faire(); };
+  i.click();
+}
+/* Ouvre un fichier « Budget Planner hors ligne.html » et reprend son contenu */
+function ouvrirFichier() {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = '.html,text/html';
+  i.onchange = async () => { let x; try { const t = await i.files[0].text(), a = t.indexOf('>', t.indexOf('id="donnees"')) + 1; x = JSON.parse(t.slice(a, t.indexOf('</' + 'script>', a))); if (x.v !== 1 || !Object.keys(x.annees).length) throw 0; } catch { return avis("Ce fichier n'est pas un Budget Planner rempli."); }
+    const faire = () => { D = x; ecrit = D.enregistre; passe = []; futur = []; ouvrirAnnee(D.annees[D.annee] ? D.annee : Object.keys(D.annees)[0]); avantPhoto = photo(); D.enregistre = ecrit = Date.now(); garder(); theme(); location.hash = 'budget'; rendre(); avis('Vos données sont chargées'); };
+    D.vierge ? faire() : demander('Remplacer les données de ce navigateur ?', 'Tout ce qui est affiché ici sera remplacé par le contenu du fichier.', 'Remplacer', faire); };
+  i.click();
+}
+function demander(t, p, b, faire) { const d = $('#dlg'); d.className = ''; d.onmousedown = null; d.innerHTML = `<h2>${ech(t)}</h2><p>${ech(p)}</p><div><button class="b s" data-r="0">Annuler</button><button class="b" data-r="1">${ech(b)}</button></div>`; d.onclick = e => { const r = e.target.dataset?.r; if (r) { d.close(); if (r === '1') faire(); } }; d.showModal(); }
+/* soldes de fin d'une année, à reporter au départ de la suivante */
+function reporter(de, vers) {
+  const Y0 = Y; Y = de; const s = de.comptes.map(c => [c.nom, soldeC(c.id, () => true)]), e = []; for (const c of de.cats.filter(c => c.type === 'E')) for (const k of de.comptes) { const v = epDepart(c.id, k.id) + epCumul(c.id, k.id, () => true); if (v) e.push([c.nom, k.nom, v]); } Y = Y0;
+  for (const [n, v] of s) { const c = vers.comptes.find(x => x.nom === n); if (c) c.solde = v; } vers.epargneDepart = e.map(([n, k, m]) => ({ m, c: vers.cats.find(x => x.type === 'E' && x.nom === n)?.id, compte: vers.comptes.find(x => x.nom === k)?.id })).filter(x => x.c && x.compte); if (vers.comptes[0]) vers.soldesMois[0] = vers.comptes[0].solde;
+}
+
+/* Palette de recherche : tout atteindre au clavier */
+function palette() {
+  const d = $('#dlg'), base = [...ONGLETS.map(([k, n]) => ({ n, s: 'Onglet', i: I[k], f: () => { location.hash = k; } })), ...Array.from({ length: 13 }, (_, i) => ({ n: i === 12 ? `Année ${D.annee}` : nomMois(i, true), s: 'Budget de la période', i: I.previsionnel, f: () => { mois = i; if (onglet === 'budget') { neufVue = true; rendre(); } else location.hash = 'budget'; } })), ...Object.keys(D.annees).map(a => ({ n: `Ouvrir ${a}`, s: 'Année', i: I.previsionnel, f: () => ACTIONS.annee({ dataset: { v: a } }) })), ...Y.cats.map(c => ({ n: c.nom, s: `Transactions, ${TITRES[c.type].toLowerCase()}`, c, f: () => { mois = 12; ACTIONS.voirCat({ dataset: { v: c.id } }); } })), { n: 'Ajouter une transaction', s: 'Action', i: I.plus, f: () => ACTIONS.nouvelle() }, { n: 'Enregistrer le fichier', s: 'Action', i: I.save, f: enregistrer }];
+  let l = [], k = 0; d.className = 'pal'; d.onclick = null; d.innerHTML = `<div class="champ-p">${ic(I.cherche)}<input id="pq" type="text" placeholder="Un onglet, un mois, une catégorie" aria-label="Chercher" autocomplete="off"></div><ul role="listbox"></ul>`;
+  const voir = () => { const q = sa($('#pq').value.trim()); l = base.filter(x => sa(x.n + ' ' + x.s).includes(q)).slice(0, 60); k = Math.min(k, Math.max(0, l.length - 1)); $('ul', d).innerHTML = l.map((x, i) => `<li role="option" aria-selected="${i === k}" data-i="${i}">${x.c ? icCat(x.c.nom, x.c.type) : `<span class="av">${ic(x.i)}</span>`}<b>${ech(x.n)}</b><small>${ech(x.s)}</small></li>`).join('') || '<li class="rien">Rien ne correspond.</li>'; $('[aria-selected=true]', d)?.scrollIntoView({ block: 'nearest' }); };
+  const aller = i => { const x = l[i]; if (!x) return; d.close(); x.f(); };
+  $('#pq').oninput = () => { k = 0; voir(); }; $('#pq').onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); k = (k + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % (l.length || 1); voir(); } if (e.key === 'Enter') { e.preventDefault(); aller(k); } };
+  $('ul', d).onclick = e => { const x = e.target.closest('[data-i]'); if (x) aller(+x.dataset.i); }; d.onmousedown = e => { if (e.target === d) d.close(); }; d.showModal(); voir(); $('#pq').focus();
+}
+const ACTIONS = {
+  palette, nouvelle: () => { const f0 = () => $('tr.edit [data-l=m]')?.focus(); edite = null; if (onglet === 'transactions') { rendre(); f0(); } else { location.hash = 'transactions'; setTimeout(f0, 60); } },
+  annee: b => { neufVue = true; edite = saisie = null; ouvrirAnnee(b.dataset.v); passe = []; futur = []; avantPhoto = photo(); garder(); rendre(); }, mois: b => { mois = +b.dataset.v; neufVue = onglet === 'budget'; edite = saisie = null; rendre(); },
+  annuler: () => voyager(passe, futur), refaire: () => voyager(futur, passe), enregistrer, importer, valider, fermerLigne, ouvrirFichier,
+  couleur: b => { D.couleur = b.dataset.v; theme(); garder(); rendre(); },
+  plusCompte: () => { Y.comptes.push({ id: nid(), nom: 'Nouveau compte', epargne: false, solde: 0 }); change(); }, plusAffect: () => { Y.epargneDepart.push({ m: 0, c: Y.cats.find(c => c.type === 'E').id, compte: (Y.comptes.find(c => c.epargne) || Y.comptes[0]).id }); change(); },
+  plusCat: b => { Y.cats.push({ id: nid(), type: b.dataset.v, nom: 'Nouvelle catégorie', credit: false }); change(); const e = $(`[data-b="cats.${Y.cats.length - 1}.nom"]`); e.focus(); e.select(); },
+  plusMemo: b => { const l = Y.memo[b.dataset.v]; l.push({ ok: false, t: '', m: null }); change(); $(`[data-b="memo.${b.dataset.v}.${l.length - 1}.t"]`).focus(); },
+  supprimer: b => {
+    const { q, v } = b.dataset, faire = () => { change(); avis('Supprimé. Ctrl+Z pour annuler.'); };
+    if (q === 'op') { Y.ops = Y.ops.filter(o => o.id !== v); return faire(); } if (q === 'affect') { Y.epargneDepart.splice(+v, 1); return faire(); } if (q === 'memo') { const [m, i] = v.split('.'); Y.memo[m].splice(+i, 1); return faire(); }
+    const n = Y.ops.filter(o => q === 'cat' ? o.c === v : o.de === v || o.vers === v).length + (Y.epargneDepart.some(e => e.c === v || e.compte === v) ? 1 : 0); if (n) return avis(`Impossible : ${q === 'cat' ? 'cette catégorie' : 'ce compte'} sert encore ${pl(n, 'fois', 'fois')}.`);
+    if (q === 'cat') { Y.cats = Y.cats.filter(c => c.id !== v); delete Y.prevu[v]; delete Y.objectifs[v]; delete Y.credits[v]; } else { if (Y.comptes.length < 2) return avis('Gardez au moins un compte.'); Y.comptes = Y.comptes.filter(c => c.id !== v); } faire();
+  },
+  ligne: b => { edite = b.closest('tr').dataset.id; saisie = { ...Y.ops.find(o => o.id === edite) }; rendre(); $('tr.edit [data-l=m]').focus(); },
+  voirCat: b => { f = { q: '', t: '', c: b.dataset.v, cp: '', etat: '' }; location.hash = 'transactions'; }, sansFiltre: () => { f = { q: '', t: '', c: '', cp: '', etat: '' }; rendre(); }, vides: () => { f.etat = 'vide'; rendre(); },
+  recopier: () => { const l = opsDe(mois - 1).filter(o => o.t !== 'X'), p = per(mois); demander(`Recopier ${pl(l.length, 'transaction', 'transactions')} ?`, `Les transactions de ${nomMois(mois - 1).toLowerCase()} sont ajoutées aux mêmes jours de ${nomMois(mois).toLowerCase()}, sans être cochées.`, 'Recopier', () => { for (const o of l) { let d = C.memeJour(o.d, 1); if (d > p.fin) d = p.fin; if (d < p.debut) d = p.debut; Y.ops.push({ ...o, id: nid(), d, ok: false }); } change(); avis('Mois recopié. Ctrl+Z pour annuler.'); }); },
+  reporter: () => { const ans = Object.keys(D.annees).sort(), a = ans[ans.indexOf(D.annee) - 1]; demander(`Reprendre les soldes de fin ${a} ?`, `Les soldes de départ de ${D.annee} seront remplacés par ceux de ${a}, toutes transactions comprises.`, 'Reprendre', () => { reporter(D.annees[a], Y); change(); avis('Soldes repris. Ctrl+Z pour annuler.'); }); },
+  nouvelleAnnee: () => { const ans = Object.keys(D.annees).sort(), a = ans.at(-1), n = String(+a + 1), y = JSON.parse(JSON.stringify(D.annees[a])); y.debut = C.memeJour(y.debut, 12); y.ops = []; y.soldesMois = Array(12).fill(null); y.memo.flat().forEach(x => { x.ok = false; }); D.annees[n] = y; reporter(D.annees[a], y); ouvrirAnnee(n); passe = []; futur = []; avantPhoto = photo(); garder(); rendre(); avis(`Année ${n} créée`); },
+  csv: () => { const q = s => `"${String(s).replace(/"/g, '""').replace(/^([=+@-])/, "'$1")}"`; telecharger(`Budget ${D.annee}.csv`, 'text/csv', '\ufeff' + ['Passée;Date;Montant;Type;Catégorie;Depuis;Vers;Description', ...[...Y.ops].sort((a, b) => a.d < b.d ? -1 : 1).map(o => [o.ok ? 'oui' : 'non', jj(o.d), cm(o.m), q(TYPES[o.t]), q(cat(o.c)?.nom || ''), q(nomC(o.de)), q(nomC(o.vers)), q(o.n || '')].join(';'))].join('\r\n')); },
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && ACTIONS[b.dataset.a]) ACTIONS[b.dataset.a](b); });
+document.addEventListener('input', e => { if (e.target.dataset.fi === 'q') { f.q = e.target.value; rendre(); } });
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if (d.b) { if (ecrire(t)) setTimeout(() => change()); } else if (d.fi && d.fi !== 'q') { f[d.fi] = t.value; rendre(); }
+  else if (d.a === 'ok') { Y.ops.find(o => o.id === t.closest('tr').dataset.id).ok = t.checked; change(); } else if (d.a === 'zeros') { D.zeros = t.checked; garder(); rendre(); } else if (d.a === 'theme') { D.theme = t.value; theme(); garder(); } else if (d.a === 'compteEp') { compteEp = t.value; rendre(); }
+  else if (d.l === 't' || d.l === 'c') { const o = lireLigne(t.closest('tr')); if (d.l === 't') { if (!CATDE[o.t].includes(cat(o.c)?.type)) o.c = ''; comptesPour(o); } else if ('EX'.includes(o.t)) comptesPour(o); const m = $('[data-l=m]').value; rendre(); $('[data-l=m]').value = m; $(`tr.edit [data-l=${d.l}]`).focus(); }
+});
+document.addEventListener('keydown', e => {
+  const t = e.target, d = t.dataset || {}, ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!$('#dlg').open) palette(); return; }
+  if (ctrl && e.key.toLowerCase() === 's') { e.preventDefault(); return enregistrer(); }
+  if (ctrl && !d.l && !(d.b && t.value !== t.defaultValue) && d.fi !== 'q') { if (e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); return voyager(passe, futur); } if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) { e.preventDefault(); return voyager(futur, passe); } }
+  if (d.l && e.key === 'Enter' && t.tagName !== 'BUTTON') { e.preventDefault(); return valider(); } if (d.l && e.key === 'Escape' && edite) return fermerLigne();
+  if (d.g && e.key === 'Enter') {
+    e.preventDefault(); const [id, m] = d.g.split('.'); if (!ecrire(t)) return;
+    if (ctrl) { for (let i = +m; i < 12; i++) if (id === 's') Y.soldesMois[i] = Y.soldesMois[m]; else Y.prevu[id][i] = Y.prevu[id][m]; avis('Recopié jusqu\'à la fin de l\'année'); }
+    t.defaultValue = t.value; const col = $$(`[data-g$=".${m}"]`), k = col[col.indexOf(t) + (ctrl ? 0 : e.shiftKey ? -1 : 1)]?.dataset.g || d.g; change(); const n = $(`[data-g="${k}"]`); n.focus(); n.select();
+  } else if (d.b && e.key === 'Enter') t.blur(); else if (d.b && e.key === 'Escape') { t.value = t.defaultValue; t.blur(); }
+});
+document.addEventListener('focusin', e => { if (e.target.dataset?.g) e.target.select(); });
+function route() { const h = location.hash.slice(1); onglet = ONGLETS.some(o => o[0] === h) ? h : 'budget'; if (mois === 12 && (onglet === 'memo' || onglet === 'previsionnel')) mois = 0; edite = saisie = null; neufVue = true; rendre(); scrollTo(0, 0); }
+addEventListener('hashchange', route); let mr; addEventListener('resize', () => { clearTimeout(mr); mr = setTimeout(() => { graphes.forEach(g => g.resize()); pastille(); }, 120); });
+if (!D.annees[D.annee]) D.annee = Object.keys(D.annees)[0]; ouvrirAnnee(D.annee); avantPhoto = photo(); theme(); route();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
