@@ -408,8 +408,9 @@ const ImportPlanner = (() => {
 if (typeof module !== 'undefined') module.exports = ImportPlanner;
 
 /* Budget Planner hors ligne : tout tient dans ce fichier et rien ne part sur internet. */
-const SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; // la page d'origine, pour en écrire une copie à jour
+const SOURCE = ('<!DOCTYPE html>\n' + document.documentElement.outerHTML).replace(/^[\s\S]*?<\/head>/, h => h.replace(/<script[^>]*>[\s\S]*?<\/script>\n?/g, '')); // la page d'origine, pour en écrire une copie à jour
 {
+const APPLI = window.AndroidBudget, LIEU = APPLI ? "dans l'appli" : 'dans ce navigateur', DEPOT = 'almeldawy/zenbudget';
 const C = Calculs, CLE = 'budget-planner-hors-ligne';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ech = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -501,10 +502,10 @@ function aire(el, pts, { couleur, clair, marche, pas }) {
 function avis(t) { const a = $('#avis'); a.textContent = t; a.classList.add('vu'); clearTimeout(avis.m); avis.m = setTimeout(() => a.classList.remove('vu'), 3800); }
 function etatFichier() {
   const e = $('#etat'); if (!e) return; const h = new Date(ecrit).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  e.textContent = !local ? 'Ce navigateur ne garde rien : enregistrez le fichier' : D.enregistre > ecrit ? 'Gardé dans ce navigateur, pas encore dans le fichier' : poignee ? `Fichier à jour, ${h}` : 'Fichier à jour'; e.classList.toggle('afaire', D.enregistre > ecrit);
+  e.textContent = !local ? 'Ce navigateur ne garde rien : enregistrez le fichier' : D.enregistre > ecrit ? `Gardé ${LIEU}, pas encore dans un fichier` : poignee ? `Fichier à jour, ${h}` : 'Fichier à jour'; e.classList.toggle('afaire', D.enregistre > ecrit);
 }
 function boutons() { const a = $('[data-a=annuler]'), r = $('[data-a=refaire]'); if (a) { a.disabled = !passe.length; r.disabled = !futur.length; } etatFichier(); }
-function theme() { setTimeout(() => graphes.length && rendre()); const s = D.theme === 'sombre' || (D.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = s ? 'dark' : 'light'; document.documentElement.dataset.couleur = D.couleur; }
+function theme() { setTimeout(() => graphes.length && rendre()); const s = D.theme === 'sombre' || (D.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = s ? 'dark' : 'light'; document.documentElement.dataset.couleur = D.couleur; APPLI?.couleur(coul('--fond'), s); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
 function rendre() {
   const y = scrollY, x = $('.defile')?.scrollLeft, act = document.activeElement?.dataset?.f, pos = act && document.activeElement.selectionStart;
@@ -514,7 +515,7 @@ function rendre() {
     <button class="cherche" data-a="palette">${ic(I.cherche)}<span>Aller à, chercher…</span><kbd>Ctrl K</kbd></button>
     <div class="outils"><button class="ib" data-a="annuler" title="Annuler (Ctrl+Z)" aria-label="Annuler">${ic(I.annuler)}</button><button class="ib" data-a="refaire" title="Rétablir (Ctrl+Y)" aria-label="Rétablir">${ic(I.refaire)}</button><button class="b" data-a="nouvelle">${ic(I.plus)}Transaction</button></div>`;
   graphes.splice(0).forEach(g => g.dispose());
-  $('#vue').innerHTML = (D.vierge ? `<section class="bloc depart"><div><h2>Commencez par vos données</h2><p>Ce que vous ouvrez ici reste dans ce navigateur. Rien n'est envoyé sur internet.</p></div><button class="b" data-a="ouvrirFichier">Ouvrir mon fichier .html</button><button class="b s" data-a="importer">Importer un classeur .xlsx</button></section>` : '') + { parametres, memo, previsionnel, transactions, budget, epargnes, credits }[onglet](); boutons();
+  $('#vue').innerHTML = (D.vierge ? `<section class="bloc depart"><div><h2>Commencez par vos données</h2><p>Ce que vous ouvrez ici reste ${LIEU}. Rien n'est envoyé sur internet.</p></div><button class="b" data-a="ouvrirFichier">Ouvrir mon fichier .html</button><button class="b s" data-a="importer">Importer un classeur .xlsx</button></section>` : '') + { parametres, memo, previsionnel, transactions, budget, epargnes, credits }[onglet](); boutons();
   for (const z of $$('.mois, .annees')) { const b = $('[aria-pressed=true]', z); if (b) z.scrollLeft = b.offsetLeft - z.offsetLeft - z.clientWidth / 2 + b.offsetWidth / 2; }
   chiffres(); pastille(); if (onglet === 'budget') { courbe(); flux(); } if (onglet === 'epargnes') evolution(); if (onglet === 'credits') desendetter();
   if (neufVue) { neufVue = false; entree(); }
@@ -542,7 +543,7 @@ function parametres() {
     <h1>Fichier et affichage</h1><div class="grille p3"><section class="bloc"><h2>Couleur</h2><div class="teintes">${Object.entries(COULEURS).map(([k, n]) => `<button data-a="couleur" data-v="${k}" data-couleur="${k}" aria-pressed="${D.couleur === k}"><i></i>${n}</button>`).join('')}</div>
       <label class="lg">Thème<select data-a="theme">${opt('auto', "Comme l'ordinateur", D.theme)}${opt('clair', 'Clair', D.theme)}${opt('sombre', 'Sombre', D.theme)}</select></label></section>
     <section class="bloc"><h2>Années</h2><p class="aide">Une nouvelle année reprend les catégories, le prévisionnel, le mémo et les soldes de fin de la dernière année.</p><button class="b s" data-a="nouvelleAnnee">Créer ${+ans.at(-1) + 1}</button> <button class="b s" data-a="importer">Importer un classeur .xlsx</button><p class="aide">L'import remplace l'année du classeur choisi.</p></section>
-    <section class="bloc"><h2>Sauvegarde</h2><p class="aide">Vos changements restent dans ce navigateur. « Enregistrer le fichier » les écrit dans une copie du fichier, à garder ou à déplacer sur un autre ordinateur.</p><button class="b s" data-a="ouvrirFichier">Ouvrir un fichier .html</button> <button class="b s" data-a="csv">Exporter ${ech(D.annee)} en .csv</button></section></div>`;
+    <section class="bloc"><h2>Sauvegarde</h2><p class="aide">Vos changements restent ${LIEU}. « Enregistrer le fichier » les écrit dans une copie du fichier, à garder ou à déplacer sur un autre ordinateur.</p><button class="b s" data-a="ouvrirFichier">Ouvrir un fichier .html</button> <button class="b s" data-a="csv">Exporter ${ech(D.annee)} en .csv</button>${window.APP_VERSION ? ` <button class="b s" data-a="version">Version 1.${+window.APP_VERSION}, chercher une mise à jour</button>` : ''}</section></div>`;
 }
 const suppr = (quoi, id, nom) => `<button class="ib sup" data-a="supprimer" data-q="${quoi}" data-v="${ech(id)}" aria-label="Supprimer ${ech(nom)}" title="Supprimer">${ic(I.x)}</button>`;
 
@@ -679,9 +680,10 @@ const fermerLigne = () => { edite = null; saisie = null; rendre(); };
 
 /* ---------- Fichier ---------- */
 function page() { const j = JSON.stringify(D).replace(/</g, '\\u003c'), a = SOURCE.indexOf('>', SOURCE.indexOf('id="donnees"')) + 1; return SOURCE.slice(0, a) + j + SOURCE.slice(SOURCE.indexOf('</' + 'script>', a)); }
-function telecharger(nom, type, t) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type })); a.download = nom; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+function telecharger(nom, type, t) { if (APPLI) return APPLI.enregistrer(nom, type, t); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type })); a.download = nom; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 async function enregistrer() {
   if (document.activeElement?.dataset?.b) document.activeElement.blur(); const nom = 'Budget Planner hors ligne.html';
+  if (APPLI) { const t = D.enregistre; window.apresEnregistrement = ok => { if (ok) { ecrit = t; etatFichier(); } }; return telecharger(nom, 'text/html', page()); }
   try {
     if (window.showSaveFilePicker) { poignee ||= await showSaveFilePicker({ suggestedName: nom, types: [{ description: 'Page HTML', accept: { 'text/html': ['.html'] } }] }); const t = D.enregistre, w = await poignee.createWritable(); await w.write(page()); await w.close(); ecrit = t; }
     else { telecharger(nom, 'text/html', page()); ecrit = D.enregistre; }
@@ -700,7 +702,7 @@ function ouvrirFichier() {
   const i = document.createElement('input'); i.type = 'file'; i.accept = '.html,text/html';
   i.onchange = async () => { let x; try { const t = await i.files[0].text(), a = t.indexOf('>', t.indexOf('id="donnees"')) + 1; x = JSON.parse(t.slice(a, t.indexOf('</' + 'script>', a))); if (x.v !== 1 || !Object.keys(x.annees).length) throw 0; } catch { return avis("Ce fichier n'est pas un Budget Planner rempli."); }
     const faire = () => { D = x; ecrit = D.enregistre; passe = []; futur = []; ouvrirAnnee(D.annees[D.annee] ? D.annee : Object.keys(D.annees)[0]); avantPhoto = photo(); D.enregistre = ecrit = Date.now(); garder(); theme(); location.hash = 'budget'; rendre(); avis('Vos données sont chargées'); };
-    D.vierge ? faire() : demander('Remplacer les données de ce navigateur ?', 'Tout ce qui est affiché ici sera remplacé par le contenu du fichier.', 'Remplacer', faire); };
+    D.vierge ? faire() : demander('Remplacer les données affichées ?', 'Tout ce qui est affiché ici sera remplacé par le contenu du fichier.', 'Remplacer', faire); };
   i.click();
 }
 function demander(t, p, b, faire) { const d = $('#dlg'); d.className = ''; d.onmousedown = null; d.innerHTML = `<h2>${ech(t)}</h2><p>${ech(p)}</p><div><button class="b s" data-r="0">Annuler</button><button class="b" data-r="1">${ech(b)}</button></div>`; d.onclick = e => { const r = e.target.dataset?.r; if (r) { d.close(); if (r === '1') faire(); } }; d.showModal(); }
@@ -738,7 +740,7 @@ const ACTIONS = {
   recopier: () => { const l = opsDe(mois - 1).filter(o => o.t !== 'X'), p = per(mois); demander(`Recopier ${pl(l.length, 'transaction', 'transactions')} ?`, `Les transactions de ${nomMois(mois - 1).toLowerCase()} sont ajoutées aux mêmes jours de ${nomMois(mois).toLowerCase()}, sans être cochées.`, 'Recopier', () => { for (const o of l) { let d = C.memeJour(o.d, 1); if (d > p.fin) d = p.fin; if (d < p.debut) d = p.debut; Y.ops.push({ ...o, id: nid(), d, ok: false }); } change(); avis('Mois recopié. Ctrl+Z pour annuler.'); }); },
   reporter: () => { const ans = Object.keys(D.annees).sort(), a = ans[ans.indexOf(D.annee) - 1]; demander(`Reprendre les soldes de fin ${a} ?`, `Les soldes de départ de ${D.annee} seront remplacés par ceux de ${a}, toutes transactions comprises.`, 'Reprendre', () => { reporter(D.annees[a], Y); change(); avis('Soldes repris. Ctrl+Z pour annuler.'); }); },
   nouvelleAnnee: () => { const ans = Object.keys(D.annees).sort(), a = ans.at(-1), n = String(+a + 1), y = JSON.parse(JSON.stringify(D.annees[a])); y.debut = C.memeJour(y.debut, 12); y.ops = []; y.soldesMois = Array(12).fill(null); y.memo.flat().forEach(x => { x.ok = false; }); D.annees[n] = y; reporter(D.annees[a], y); ouvrirAnnee(n); passe = []; futur = []; avantPhoto = photo(); garder(); rendre(); avis(`Année ${n} créée`); },
-  csv: () => { const q = s => `"${String(s).replace(/"/g, '""').replace(/^([=+@-])/, "'$1")}"`; telecharger(`Budget ${D.annee}.csv`, 'text/csv', '\ufeff' + ['Passée;Date;Montant;Type;Catégorie;Depuis;Vers;Description', ...[...Y.ops].sort((a, b) => a.d < b.d ? -1 : 1).map(o => [o.ok ? 'oui' : 'non', jj(o.d), cm(o.m), q(TYPES[o.t]), q(cat(o.c)?.nom || ''), q(nomC(o.de)), q(nomC(o.vers)), q(o.n || '')].join(';'))].join('\r\n')); },
+  csv: () => { const q = s => `"${String(s).replace(/"/g, '""').replace(/^([=+@-])/, "'$1")}"`; window.apresEnregistrement = null; telecharger(`Budget ${D.annee}.csv`, 'text/csv', '\ufeff' + ['Passée;Date;Montant;Type;Catégorie;Depuis;Vers;Description', ...[...Y.ops].sort((a, b) => a.d < b.d ? -1 : 1).map(o => [o.ok ? 'oui' : 'non', jj(o.d), cm(o.m), q(TYPES[o.t]), q(cat(o.c)?.nom || ''), q(nomC(o.de)), q(nomC(o.vers)), q(o.n || '')].join(';'))].join('\r\n')); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && ACTIONS[b.dataset.a]) ACTIONS[b.dataset.a](b); });
 document.addEventListener('input', e => { if (e.target.dataset.fi === 'q') { f.q = e.target.value; rendre(); } });
@@ -764,7 +766,15 @@ document.addEventListener('focusin', e => { if (e.target.dataset?.g) e.target.se
 function route() { const h = location.hash.slice(1); onglet = ONGLETS.some(o => o[0] === h) ? h : 'budget'; if (mois === 12 && (onglet === 'memo' || onglet === 'previsionnel')) mois = 0; edite = saisie = null; neufVue = true; rendre(); scrollTo(0, 0); }
 addEventListener('hashchange', route); let mr; addEventListener('resize', () => { clearTimeout(mr); mr = setTimeout(() => { graphes.forEach(g => g.resize()); pastille(); }, 120); });
 if (!D.annees[D.annee]) D.annee = Object.keys(D.annees)[0]; ouvrirAnnee(D.annee); avantPhoto = photo(); theme(); route();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+/* Application Android : bouton retour et mises à jour */
+window.retourAndroid = () => { const d = $('#dlg'); if (d.open) { d.close(); return true; } if (edite) { fermerLigne(); return true; } return false; };
+async function version(manuel) {
+  if (!window.APP_VERSION) return;
+  try { const r = await (await fetch(`https://api.github.com/repos/${DEPOT}/releases/latest`)).json(), v = +(/version 1\.(\d+)/.exec(r.name) || [])[1]; if (v > window.APP_VERSION) demander(`Version 1.${v} disponible`, "Installez-la par-dessus celle-ci : vos données restent dans l'appli.", 'Télécharger', () => { location.href = `https://github.com/${DEPOT}/releases/latest/download/Budget-Planner.apk`; }); else if (manuel) avis('Vous avez la dernière version.'); }
+  catch { if (manuel) avis('Vérification impossible sans connexion.'); }
+}
+ACTIONS.version = () => version(true); version();
+if (!APPLI && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 </script>

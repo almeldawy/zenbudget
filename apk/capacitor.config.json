@@ -1,0 +1,1 @@
+{ "appId": "fr.almeldawy.budgetplanner", "appName": "Budget Planner", "webDir": "www", "android": { "adjustMarginsForEdgeToEdge": "force", "backgroundColor": "#F6F7F9" } }
