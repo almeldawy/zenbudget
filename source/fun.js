@@ -36,6 +36,7 @@ const Fun = (() => {
     if (e.gros) l.push(`Le plus gourmand : ${e.gros[0]}, ${eur(e.gros[1])}. Et jamais un merci.`);
     return l;
   }
+  const logo = '<svg viewBox="14 14 484 484" aria-hidden="true"><g fill="#FFCB2E" stroke="#FFCB2E" stroke-width="76" stroke-linejoin="round"><circle cx="352" cy="122" r="58"/><rect x="66" y="156" width="380" height="302" rx="54"/></g><g transform="translate(352 122)"><circle r="66" fill="#FFF1B8" stroke="#1B1333" stroke-width="24"/></g><path d="M62 204q0-50 50-50h288q50 0 50 50v196q0 62-62 62H124q-62 0-62-62z" fill="#4A55FF" stroke="#1B1333" stroke-width="28"/><circle cx="176" cy="268" r="62" fill="#fff"/><path d="M286 286q48-58 96 0" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round"/><circle cx="188" cy="266" r="33" fill="#1B1333"/><path d="M190 364q66 66 132 0" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round"/></svg>';
   const hasard = l => l[Math.floor(Math.random() * l.length)];
   const mots = { R: ['Miam, ça se remplit !', 'Ah, ça fait du bien par où ça passe.'], B: ['Un revenant ! Bon retour.', 'Remboursé. Je n\'y croyais plus.'], F: ['Une facture de moins à craindre.', 'Payée. Qu\'elle nous laisse tranquilles.'], D: ['Aïe. Même pas mal.', 'Envolé !', 'C\'était pour la bonne cause.'], E: ['Hop, dans le bocal !', 'Le bocal te remercie.'], X: ['On ouvre le bocal, tout doucement.'], T: ['Changement de poche.'] };
   const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -47,5 +48,5 @@ const Fun = (() => {
   function tampon(x, y) { if (calme() || !window.Lib) return; const e = document.createElement('i'); e.className = 'tampon'; e.textContent = 'Passé !'; e.style.left = x + 'px'; e.style.top = y + 'px'; e.setAttribute('aria-hidden', 'true'); document.body.append(e); Lib.animate(e, { scale: [2.2, 1, 1, .9], opacity: [0, 1, 1, 0], rotate: [-4, -9, -9, -9] }, { duration: 1, times: [0, .18, .75, 1], onComplete: () => e.remove() }); setTimeout(() => e.remove(), 1600); }
   /* les yeux suivent la souris ou le doigt */
   let im = 0; document.addEventListener('pointermove', e => { if (im || calme()) return; im = requestAnimationFrame(() => { im = 0; for (const p of document.querySelectorAll('.pup')) { const r = p.ownerSVGElement.getBoundingClientRect(); if (!r.width) continue; const dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, d = Math.hypot(dx, dy) || 1, k = +p.getAttribute('r') * .75 * Math.min(1, d / 60); p.style.transform = `translate(${dx / d * k}px, ${dy / d * k}px)`; } }); }, { passive: true });
-  return { bourse, copain, bocal, humeur, phrases, mot: t => hasard(mots[t] || ['C\'est noté.']), lancer, tampon };
+  return { logo, bourse, copain, bocal, humeur, phrases, mot: t => hasard(mots[t] || ['C\'est noté.']), lancer, tampon };
 })();
