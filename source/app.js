@@ -353,14 +353,23 @@ function page() { const j = JSON.stringify({ ...D, base: D.enregistre, sale: 0 }
 function telecharger(nom, type, t) { if (APPLI) return APPLI.enregistrer(nom, type, t); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type })); a.download = nom; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 /* Le fichier contient les données telles qu'elles étaient à l'instant t */
 function ecritLe(t) { D.base = t; if (D.enregistre === t) D.sale = 0; heure = Date.now(); try { const x = JSON.stringify(D); localStorage.setItem(CLE, x); lu = x; } catch { /* plein */ } if ($('.bandeau')) rendre(); etatFichier(); }
+/* Chrome crée le fichier vide, puis le remplit, et peut bloquer cette écriture sans prévenir (contrôle de sécurité des .html) : on relit la taille, et sinon on passe par les téléchargements */
+const BLOQUE = CLE + '-ecriture-bloquee', bloque = () => { try { return !!localStorage.getItem(BLOQUE); } catch { return false; } };
 async function enregistrer() {
   if (document.activeElement?.dataset?.b) document.activeElement.blur(); const nom = 'Budget Planner hors ligne.html';
   if (APPLI) { const t = D.enregistre; window.apresEnregistrement = ok => { if (ok) ecritLe(t); }; return telecharger(nom, 'text/html', page()); }
-  try {
-    if (window.showSaveFilePicker) { poignee ||= await showSaveFilePicker({ suggestedName: nom, types: [{ description: 'Page HTML', accept: { 'text/html': ['.html'] } }] }); const t = D.enregistre, w = await poignee.createWritable(); await w.write(page()); await w.close(); ecritLe(t); }
-    else { telecharger(nom, 'text/html', page()); ecritLe(D.enregistre); }
-    avis(poignee ? 'Fichier enregistré' : 'Nouvelle copie dans vos téléchargements'); etatFichier();
-  } catch (e) { if (e.name === 'AbortError') return; poignee = null; telecharger(nom, 'text/html', page()); ecritLe(D.enregistre); avis('Nouvelle copie dans vos téléchargements'); etatFichier(); }
+  let m = 'Nouvelle copie dans vos téléchargements';
+  if (window.showSaveFilePicker && !bloque()) {
+    if (!poignee) try { poignee = await showSaveFilePicker({ suggestedName: nom, types: [{ description: 'Page HTML', accept: { 'text/html': ['.html'] } }] }); } catch (e) { if (e.name === 'AbortError') return; }
+    if (poignee) try {
+      const t = D.enregistre, x = new Blob([page()], { type: 'text/html' }), w = await poignee.createWritable(); await w.write(x); await w.close();
+      if ((await poignee.getFile()).size !== x.size) throw Error('fichier incomplet'); ecritLe(t); return avis('Fichier enregistré');
+    } catch (e) {
+      try { if (!(await poignee.getFile()).size) await poignee.remove?.(); } catch { /* le fichier vide reste, sans gravité */ }
+      poignee = null; if (e.name !== 'NotAllowedError') try { localStorage.setItem(BLOQUE, 1); } catch { /* plein */ } m = 'Le navigateur a bloqué ce fichier. Une copie complète est dans vos téléchargements.';
+    }
+  }
+  const t = D.enregistre; telecharger(nom, 'text/html', page()); ecritLe(t); avis(m);
 }
 /* Partage : le menu du téléphone propose WhatsApp, Telegram, un mail… Le fichier partagé est le même que celui d'« Enregistrer » */
 async function partager() {
@@ -385,6 +394,7 @@ function ouvrirFichier() {
 }
 /* Contenu d'un fichier choisi ici, ou reçu d'une autre appli */
 function reprendre(t) {
+  if (!t.trim()) return avis("Ce fichier est vide (0 octet) : il ne contient aucune donnée. Rien n'a changé.");
   let x; try { const a = t.indexOf('>', t.indexOf('id="donnees"')) + 1; x = sures(JSON.parse(t.slice(a, t.indexOf('</' + 'script>', a)))); if (!Object.keys(x.annees).length) throw 0; } catch { return avis("Ce fichier n'est pas un Budget Planner rempli, ou il est abîmé. Rien n'a changé."); }
     const faire = () => { noter(...new Set([...Object.keys(D.annees), ...Object.keys(x.annees)])); mettreDeCote(D); saisie = brouillon = edite = null; D = x; D.base = x.enregistre; D.sale = 0; ouvrirAnnee(anneeDuJour()); avantPhoto = photo(); garder(false); theme(); location.hash = 'budget'; rendre(); avis('Vos données sont chargées'); };
     D.vierge ? faire() : demander(`Remplacer les données affichées ?`, "Tout ce qui est affiché ici sera remplacé par le contenu du fichier. La version actuelle sera mise de côté dans Paramètres.", 'Remplacer', faire);
