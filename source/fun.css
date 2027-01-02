@@ -46,7 +46,7 @@ dialog.guide { inset: 0; margin: auto; }
 @media (max-width: 700px) { .g-pts { display: none; } .mode-emploi .g-sujets { margin-left: -98px; } }
 @media (max-width: 700px) and (max-height: 700px) { .guide .g-perso { width: 72px; margin-bottom: 4px; } }
 @media (min-width: 701px) and (max-height: 520px) { dialog.guide { padding: 14px 20px; } dialog.guide[open] { grid-template-columns: 110px minmax(0, 1fr); gap: 8px 20px; } .g-txt { min-height: 0; max-height: calc(100dvh - 130px); overflow: auto; } }
-@media (max-width: 420px) { .bloc:has(> table) { overflow-x: auto; padding-inline: 12px; } .p3 td, .p3 th { padding-inline: 2px; } .p3 td .num { width: 86px; } .p3 td.n { width: 90px; } .p3 td:last-child, .p3 td:last-child .ib { width: 30px; } .p3 td select { padding-inline: 4px; } }
+@media (max-width: 420px) { .bloc:has(> table) { overflow-x: auto; padding-inline: 12px; } :is(.p3, .p3t) td, :is(.p3, .p3t) th { padding-inline: 2px; } :is(.p3, .p3t) td .num { width: 86px; } :is(.p3, .p3t) td.n { width: 90px; } :is(.p3, .p3t) td:last-child, :is(.p3, .p3t) td:last-child .ib { width: 30px; } :is(.p3, .p3t) td select { padding-inline: 4px; } }
 /* le solde tient toujours dans sa colonne, quelle que soit sa longueur */
 .scene > div { container-type: inline-size; } [data-style=fun] .scene .geant { display: block; font-size: min(62px, calc(100cqw / (var(--n, 10) * .6))); white-space: nowrap; }
 .bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 13px 18px; margin-bottom: 16px; border-radius: 16px; background: var(--carte); border: 1px solid var(--filet); } .bandeau p { flex: 1 1 260px; } .bandeau div { display: flex; align-items: center; gap: 14px; } .bandeau.grave { border: 2.5px solid var(--neg); } [data-style=fun] .bandeau:not(.grave) { border: var(--bord); }
@@ -57,3 +57,14 @@ dialog.choix > div { display: grid; gap: 10px; } .choix .b { display: grid; gap:
 dialog.choix > div { justify-content: stretch; } .choix .b { width: 100%; }
 /* Sur une colonne, le détail suit l'ordre du budget : revenus, factures, dépenses, épargnes */
 @media (max-width: 1080px) { .ordre .pile { display: contents; } .o-R { order: 1; } .o-F { order: 2; } .o-D { order: 3; } .o-E { order: 4; } }
+/* Paramètres */
+.sauts { display: none; } [id^=p-] { scroll-margin-top: 84px; }
+.cats2 { grid-template-columns: minmax(0, 1fr); } .cats2 > .bloc { grid-area: auto; }
+@media (max-width: 1080px) { .pdep .pile { display: contents; } .d1 { order: 1; } .d2 { order: 2; } .d3 { order: 3; } }
+@media (min-width: 1081px) {
+  .sauts { display: flex; gap: 8px; } .sauts button { min-height: 38px; padding: 5px 14px; border-radius: 99px; font-weight: 650; background: var(--carte); border: 1px solid var(--filet); } [data-style=fun] .sauts button { border: var(--bord); } .sauts button:hover { background: var(--creux); }
+  .mode-emploi { grid-template-columns: 104px minmax(0, 1fr); padding-block: 16px; } .mode-emploi > div:last-child { display: grid; grid-template-columns: 1fr auto; column-gap: 20px; align-items: center; } .mode-emploi h2, .mode-emploi p { grid-column: 1; } .mode-emploi > div > .b { grid-area: 1 / 2 / 3; margin: 0; } .mode-emploi .g-sujets { grid-column: 1 / 3; margin-top: 12px; }
+  .cats2 { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; } .cats2 .cats { columns: 2 214px; column-gap: 14px; } .cats2 .cats li { position: relative; break-inside: avoid; gap: 4px; } .cats2 .cats input[type=text] { font-size: 15px; padding-right: 2px; text-overflow: ellipsis; letter-spacing: -.01em; } .cats2 .cats .sup { position: absolute; right: 0; width: 28px; margin: 0; background: var(--carte); } .cats2 .cats li:hover input[type=text], .cats2 .cats li:focus-within input[type=text] { padding-right: 32px; } .egal .b { margin-bottom: 10px; }
+  .egal { align-items: stretch; }
+}
+@media (max-width: 1080px) { .cats2 .c-R { order: 1; } .cats2 .c-F { order: 2; } .cats2 .c-D { order: 3; } .cats2 .c-E { order: 4; } }
