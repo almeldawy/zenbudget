@@ -1,0 +1,42 @@
+Installation de l'APK : OK
+L'application démarre : OK
+Numéro de version inscrit : OK
+Pont Android disponible : OK
+Aucune donnée au premier lancement : OK
+Police locale chargée : OK
+Plein écran : barres du téléphone masquées : OK
+Écran maintenu allumé : OK
+Onglet transactions, sans débordement : OK
+Onglet previsionnel, sans débordement : OK
+Onglet epargnes, sans débordement : OK
+Onglet credits, sans débordement : OK
+Onglet memo, sans débordement : OK
+Onglet parametres, sans débordement : OK
+Onglet budget, sans débordement : OK
+Transaction ajoutée : OK
+Le bouton retour ferme la recherche : OK
+Le bouton retour ramène au Budget : OK
+Données gardées après fermeture : OK
+Enregistrer ouvre le choix du dossier : OK
+L'application reste ouverte : OK
+Transactions en cartes, sans défilement de côté : OK
+Montant tapé gardé après le bouton retour : OK
+Rappel « pas encore enregistré » visible : OK
+Partager ouvre le menu de partage : OK
+Un fichier reçu est proposé à l'ouverture : OK
+Le fichier reçu est chargé avec ses données : OK
+L'appli apparaît dans « Partager vers » : OK
+Sans code sur le téléphone, pas de verrouillage : OK
+Verrouillage activé avec le code : OK
+Le code est demandé à l'ouverture : OK
+Le budget reste caché avant le code : OK
+Le bon code ouvre l'appli : OK
+Contenu caché dans les applis récentes : OK
+Verrouillage désactivé avec le code : OK
+La version publiée s'installe par-dessus : OK
+Données illisibles par câble USB : OK
+Pas de copie sur le compte Google : OK
+La version publiée démarre : OK
+La version publiée retrouve la transaction de 12,50 : OK
+Aucun plantage : OK
+Résultat : 41 réussis, 0 échecs
