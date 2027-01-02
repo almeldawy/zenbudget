@@ -33,6 +33,22 @@ adb shell input keyevent 4; sleep 2; adb shell pidof $PKG >/dev/null; res "L'app
 ui "location.hash='transactions';'ok'" >/dev/null; sleep 2; ui "document.querySelector('.tr').scrollWidth <= innerWidth" | grep -q true; res "Transactions en cartes, sans défilement de côté" $?
 ui "(()=>{const m=document.querySelector('tr.edit [data-l=m]');m.value='88';m.dispatchEvent(new Event('input',{bubbles:true}));return 'ok'})()" >/dev/null
 ui "window.retourAndroid();'ok'" >/dev/null; sleep 1; ui "location.hash='transactions';'ok'" >/dev/null; sleep 2; ui "document.querySelector('tr.edit [data-l=m]').value" | grep -q "88"; res "Montant tapé gardé après le bouton retour" $?
+# Verrouillage : activé avec le code du téléphone, redemandé à l'ouverture, contenu caché en attendant
+devant() { adb shell dumpsys activity activities | grep -iE "ResumedActivity"; }
+taper() { for i in 1 2 3 4 5 6; do devant | grep -q "$PKG/.MainActivity" || break; sleep 2; done; adb shell input text 1234; sleep 1; adb shell input keyevent 66; sleep 4; }
+ui "window.AndroidBudget.verrou(true);'ok'" >/dev/null; sleep 2; ui "window.AndroidBudget.verrouille()" | grep -q false; res "Sans code sur le téléphone, pas de verrouillage" $?
+adb shell locksettings set-pin 1234 >/dev/null; sleep 2
+ui "location.hash='parametres';'ok'" >/dev/null; sleep 1; ui "document.querySelector('[data-a=verrou]').click();'ok'" >/dev/null; sleep 4; shot 5-verrou-demande; taper
+ui "window.AndroidBudget.verrouille() && document.querySelector('[data-a=verrou]').checked" | grep -q true; res "Verrouillage activé avec le code" $?
+adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 14
+devant | grep -q "$PKG/.MainActivity"; [ $? != 0 ]; res "Le code est demandé à l'ouverture" $?
+adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | grep -q "12,50"; [ $? != 0 ]; res "Le budget reste caché avant le code" $?
+taper; devant | grep -q "$PKG/.MainActivity"; res "Le bon code ouvre l'appli" $?
+adb shell dumpsys window windows | grep -A12 "$PKG/" | grep -qE "SECURE"; res "Contenu caché dans les applis récentes" $?
+PID=$(adb shell pidof $PKG | tr -d '\r'); adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null
+ui "window.AndroidBudget.verrou(false);'ok'" >/dev/null; sleep 4; taper; ui "window.AndroidBudget.verrouille()" | grep -q false; res "Verrouillage désactivé avec le code" $?
+adb shell locksettings clear --old 1234 >/dev/null; sleep 1
+ui "location.hash='budget';'ok'" >/dev/null; sleep 2; ui "document.querySelector('.pied .b').classList.contains('reste')" | grep -q true; res "Rappel « pas encore enregistré » visible" $?
 # L'APK publié s'installe par-dessus, garde les données et n'est plus lisible par câble
 if [ -n "${2:-}" ]; then
   adb install -r "$2"; res "La version publiée s'installe par-dessus" $?

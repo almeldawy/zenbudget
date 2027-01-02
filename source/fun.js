@@ -32,7 +32,7 @@ const Fun = (() => {
       content: [`Il restera ${reste}. On tient le cap.`, 'Ni caviar, ni pâtes à l\'eau. Pile entre les deux.', 'Tout roule. Je ne transpire même pas.'],
       inquiet: [`Il restera ${reste}. On marche sur des œufs, mais on marche.`, 'J\'ai entendu le mot « soldes » et j\'ai eu un frisson.', 'Je me fais tout petit en attendant la paie.'],
       panique: [`Il manquera ${reste} à la fin. Une mite vient de s'installer chez moi.`, 'On respire. On regarde les dépenses ensemble ?', 'Je suis tellement vide que j\'ai de l\'écho.'] }[h].slice();
-    if (e.depasse) l.unshift(`${e.depasse[0]} : ${eur(e.depasse[1])} de trop. ${["Ça avait l'air plus petit sur l'étiquette.", 'Je ne dirai rien, mais je le pense fort.', "On dira que c'était une urgence.", 'Ma fermeture a grincé.'][e.depasse[1] % 4]}`);
+    if (e.depasse) l.unshift(`${e.depasse[0]} : ${eur(e.depasse[1])} de trop. ${["Ça avait l'air plus petit sur l'étiquette.", 'Je ne dirai rien, mais je le pense fort.', "On dira que c'était une urgence.", 'Ma fermeture a grincé.'][Math.abs(Math.round(e.depasse[1]) || 0) % 4]}`);
     if (e.gros) l.push(`Le plus gourmand : ${e.gros[0]}, ${eur(e.gros[1])}. Et jamais un merci.`);
     return l;
   }

@@ -1,11 +1,15 @@
 package fr.almeldawy.budgetplanner;
 
 import android.app.Activity;
+import android.app.KeyguardManager;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -24,6 +28,13 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends BridgeActivity {
     private ActivityResultLauncher<Intent> choixFichier;
     private String aEcrire;
+    /* Verrouillage facultatif : empreinte, visage ou code du téléphone, demandés par Android lui-même */
+    private static final long DELAI = 60_000;
+    private ActivityResultLauncher<Intent> choixCode;
+    private SharedPreferences reglages;
+    private boolean verrouActif, ferme, demande;
+    private Boolean activer; // non nul : la demande en cours sert à changer le réglage
+    private long parti;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -32,7 +43,21 @@ public class MainActivity extends BridgeActivity {
             getBridge().getWebView().evaluateJavascript("window.apresEnregistrement && window.apresEnregistrement(" + ok + ")", null);
             aEcrire = null;
         });
+        choixCode = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> {
+            demande = false;
+            boolean ok = r.getResultCode() == Activity.RESULT_OK;
+            if (activer != null) {
+                if (ok) regler(activer);
+                dire(ok ? (activer ? "Verrouillage activé" : "Verrouillage désactivé") : "Réglage non modifié");
+                activer = null;
+            } else if (ok) ouvrir();
+            else finish();
+        });
         super.onCreate(savedInstanceState);
+        reglages = getSharedPreferences("verrou", MODE_PRIVATE);
+        verrouActif = reglages.getBoolean("actif", false);
+        cacher();
+        if (verrouActif) fermer();
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams p = getWindow().getAttributes();
             p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
@@ -58,6 +83,63 @@ public class MainActivity extends BridgeActivity {
             }
         });
         pleinEcran();
+    }
+
+    /** Contenu masqué dans la liste des applis récentes quand le verrouillage est actif */
+    private void cacher() {
+        if (verrouActif) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
+    private void regler(boolean actif) {
+        verrouActif = actif;
+        reglages.edit().putBoolean("actif", actif).apply();
+        cacher();
+    }
+
+    private void dire(String m) {
+        getBridge().getWebView().evaluateJavascript("window.apresVerrou && window.apresVerrou(" + verrouActif + ", '" + m + "')", null);
+    }
+
+    private Intent demandeCode(String texte) {
+        KeyguardManager k = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        return k == null || !k.isDeviceSecure() ? null : k.createConfirmDeviceCredentialIntent("Budget Planner", texte);
+    }
+
+    private void fermer() {
+        ferme = true;
+        getBridge().getWebView().setVisibility(View.INVISIBLE);
+    }
+
+    private void ouvrir() {
+        ferme = false;
+        getBridge().getWebView().setVisibility(View.VISIBLE);
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (!ferme) parti = SystemClock.elapsedRealtime();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (verrouActif && !ferme && !demande && parti > 0 && SystemClock.elapsedRealtime() - parti > DELAI) fermer();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (!ferme || demande) return;
+        Intent i = demandeCode("Déverrouillez pour voir votre budget");
+        if (i == null) { // le téléphone n'a plus de code : il n'y a plus rien à demander
+            regler(false);
+            ouvrir();
+            return;
+        }
+        demande = true;
+        choixCode.launch(i);
     }
 
     private boolean ecrire(Uri fichier) {
@@ -106,6 +188,24 @@ public class MainActivity extends BridgeActivity {
                 WindowInsetsControllerCompat w = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
                 w.setAppearanceLightStatusBars(!sombre);
                 w.setAppearanceLightNavigationBars(!sombre);
+            });
+        }
+
+        @JavascriptInterface
+        public boolean verrouille() {
+            return verrouActif;
+        }
+
+        /** Le code est demandé pour activer comme pour désactiver */
+        @JavascriptInterface
+        public void verrou(final boolean actif) {
+            runOnUiThread(() -> {
+                if (actif == verrouActif || demande) return;
+                Intent i = demandeCode(actif ? "Confirmez pour activer le verrouillage" : "Confirmez pour désactiver le verrouillage");
+                if (i == null) { dire("Choisissez d\\'abord un code ou une empreinte dans les réglages du téléphone."); return; }
+                activer = actif;
+                demande = true;
+                choixCode.launch(i);
             });
         }
 
