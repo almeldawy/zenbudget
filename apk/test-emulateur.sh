@@ -33,6 +33,15 @@ adb shell input keyevent 4; sleep 2; adb shell pidof $PKG >/dev/null; res "L'app
 ui "location.hash='transactions';'ok'" >/dev/null; sleep 2; ui "document.querySelector('.tr').scrollWidth <= innerWidth" | grep -q true; res "Transactions en cartes, sans défilement de côté" $?
 ui "(()=>{const m=document.querySelector('tr.edit [data-l=m]');m.value='88';m.dispatchEvent(new Event('input',{bubbles:true}));return 'ok'})()" >/dev/null
 ui "window.retourAndroid();'ok'" >/dev/null; sleep 1; ui "location.hash='transactions';'ok'" >/dev/null; sleep 2; ui "document.querySelector('tr.edit [data-l=m]').value" | grep -q "88"; res "Montant tapé gardé après le bouton retour" $?
+# Partage de la sauvegarde, puis ouverture du même fichier comme s'il était reçu
+ui "document.querySelector('#dlg').open && document.querySelector('#dlg').close();location.hash='parametres';'ok'" >/dev/null; sleep 2; ui "document.querySelector('[data-a=partager]').click();'ok'" >/dev/null; sleep 6; shot 6-partage
+adb shell dumpsys activity activities | grep -iE "ResumedActivity" | grep -qiE "chooser|resolver"; res "Partager ouvre le menu de partage" $?
+adb shell input keyevent 4; sleep 3
+ui "window.avantPartage=1;'ok'" >/dev/null
+adb shell "am start -n $PKG/.MainActivity -a android.intent.action.VIEW -t text/html -d 'content://$PKG.fileprovider/my_cache_images/partage/Budget%20Planner%20$(adb shell date +%Y-%m-%d | tr -d '\r').html'" >/dev/null; sleep 5; shot 7-recu
+ui "document.querySelector('#dlg').open + document.querySelector('#dlg').innerText" | grep -q "trueRemplacer"; res "Un fichier reçu est proposé à l'ouverture" $?
+ui "document.querySelector('#dlg [data-r=\"1\"]').click();'ok'" >/dev/null; sleep 3; ui "location.hash + Object.values(JSON.parse(localStorage['budget-planner-hors-ligne']).annees)[0].ops[0].m" | grep -q "#budget1250"; res "Le fichier reçu est chargé avec ses données" $?
+adb shell cmd package query-activities -a android.intent.action.SEND -t text/html | grep -q "$PKG"; res "L'appli apparaît dans « Partager vers »" $?
 # Verrouillage : activé avec le code du téléphone, redemandé à l'ouverture, contenu caché en attendant
 devant() { adb shell dumpsys activity activities | grep -iE "ResumedActivity"; }
 taper() { for i in 1 2 3 4 5 6; do devant | grep -q "$PKG/.MainActivity" || break; sleep 2; done; adb shell input text 1234; sleep 1; adb shell input keyevent 66; sleep 4; }

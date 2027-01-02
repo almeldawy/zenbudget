@@ -2,6 +2,7 @@ package fr.almeldawy.budgetplanner;
 
 import android.app.Activity;
 import android.app.KeyguardManager;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -22,12 +23,18 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import androidx.core.content.FileProvider;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends BridgeActivity {
     private ActivityResultLauncher<Intent> choixFichier;
     private String aEcrire;
+    private volatile String recu; // fichier envoyé par une autre appli, en attente d'être lu par la page
     /* Verrouillage facultatif : empreinte, visage ou code du téléphone, demandés par Android lui-même */
     private static final long DELAI = 60_000;
     private ActivityResultLauncher<Intent> choixCode;
@@ -58,6 +65,7 @@ public class MainActivity extends BridgeActivity {
         verrouActif = reglages.getBoolean("actif", false);
         cacher();
         if (verrouActif) fermer();
+        if (savedInstanceState == null) recevoir(getIntent());
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams p = getWindow().getAttributes();
             p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
@@ -83,6 +91,33 @@ public class MainActivity extends BridgeActivity {
             }
         });
         pleinEcran();
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        recevoir(i);
+    }
+
+    /** « Ouvrir avec » ou « Partager vers » depuis WhatsApp, Telegram, les fichiers… La page vérifie le contenu et demande confirmation. */
+    @SuppressWarnings("deprecation")
+    private void recevoir(Intent i) {
+        if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        final Uri u = Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData() : Intent.ACTION_SEND.equals(i.getAction()) ? (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM) : null;
+        if (u == null || !"content".equals(u.getScheme())) return;
+        new Thread(() -> {
+            try (InputStream e = getContentResolver().openInputStream(u); ByteArrayOutputStream s = new ByteArrayOutputStream()) {
+                byte[] b = new byte[65536];
+                for (int n; (n = e.read(b)) > 0; ) {
+                    s.write(b, 0, n);
+                    if (s.size() > 30_000_000) throw new java.io.IOException("trop gros");
+                }
+                recu = new String(s.toByteArray(), StandardCharsets.UTF_8);
+                runOnUiThread(() -> getBridge().getWebView().evaluateJavascript("window.fichierRecu && window.fichierRecu()", null));
+            } catch (Exception x) {
+                runOnUiThread(() -> Toast.makeText(this, "Ce fichier n'a pas pu être lu", Toast.LENGTH_LONG).show());
+            }
+        }).start();
     }
 
     /** Contenu masqué dans la liste des applis récentes quand le verrouillage est actif */
@@ -189,6 +224,35 @@ public class MainActivity extends BridgeActivity {
                 w.setAppearanceLightStatusBars(!sombre);
                 w.setAppearanceLightNavigationBars(!sombre);
             });
+        }
+
+        /** Menu de partage d'Android, avec une copie temporaire du fichier */
+        @JavascriptInterface
+        public void partager(final String nom, final String contenu) {
+            try {
+                File d = new File(getCacheDir(), "partage");
+                d.mkdirs();
+                File[] vieux = d.listFiles();
+                if (vieux != null) for (File v : vieux) v.delete();
+                File f = new File(d, new File(nom).getName());
+                try (FileOutputStream s = new FileOutputStream(f)) { s.write(contenu.getBytes(StandardCharsets.UTF_8)); }
+                Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                Intent i = new Intent(Intent.ACTION_SEND).setType("text/html").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                i.setClipData(ClipData.newRawUri(null, u));
+                Intent c = Intent.createChooser(i, "Partager ma sauvegarde");
+                c.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new android.content.ComponentName[] { getComponentName() });
+                runOnUiThread(() -> startActivity(c));
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Le partage n'a pas pu s'ouvrir", Toast.LENGTH_LONG).show());
+            }
+        }
+
+        /** Rend une seule fois le fichier reçu */
+        @JavascriptInterface
+        public String recu() {
+            String t = recu;
+            recu = null;
+            return t;
         }
 
         @JavascriptInterface

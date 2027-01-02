@@ -57,6 +57,24 @@ jobs:
           # le budget reste sur le téléphone : pas de copie automatique sur le compte Google
           sed -i 's/android:allowBackup="true"/android:allowBackup="false"/' android/app/src/main/AndroidManifest.xml
           grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
+          # un fichier .html reçu (WhatsApp, Telegram, fichiers) peut être ouvert avec l'appli
+          python3 - <<'PY'
+          f = 'android/app/src/main/AndroidManifest.xml'
+          s = open(f).read()
+          x = '''</intent-filter>
+                      <intent-filter android:label="Budget Planner">
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <data android:scheme="content" android:mimeType="text/html" />
+                      </intent-filter>
+                      <intent-filter android:label="Budget Planner">
+                          <action android:name="android.intent.action.SEND" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <data android:mimeType="text/html" />
+                      </intent-filter>'''
+          assert s.count('</intent-filter>') == 1
+          open(f, 'w').write(s.replace('</intent-filter>', x))
+          PY
 
       - name: Clé de signature fixe (mise à jour de l'appli sans la désinstaller)
         run: |
