@@ -33,6 +33,7 @@ adb shell input keyevent 4; sleep 2; adb shell pidof $PKG >/dev/null; res "L'app
 ui "location.hash='transactions';'ok'" >/dev/null; sleep 2; ui "document.querySelector('.tr').scrollWidth <= innerWidth" | grep -q true; res "Transactions en cartes, sans défilement de côté" $?
 ui "(()=>{const m=document.querySelector('tr.edit [data-l=m]');m.value='88';m.dispatchEvent(new Event('input',{bubbles:true}));return 'ok'})()" >/dev/null
 ui "window.retourAndroid();'ok'" >/dev/null; sleep 1; ui "location.hash='transactions';'ok'" >/dev/null; sleep 2; ui "document.querySelector('tr.edit [data-l=m]').value" | grep -q "88"; res "Montant tapé gardé après le bouton retour" $?
+ui "location.hash='budget';'ok'" >/dev/null; sleep 2; ui "document.querySelector('.pied .b').classList.contains('reste')" | grep -q true; res "Rappel « pas encore enregistré » visible" $?
 # Partage de la sauvegarde, puis ouverture du même fichier comme s'il était reçu
 ui "document.querySelector('#dlg').open && document.querySelector('#dlg').close();location.hash='parametres';'ok'" >/dev/null; sleep 2; ui "document.querySelector('[data-a=partager]').click();'ok'" >/dev/null; sleep 6; shot 6-partage
 adb shell dumpsys activity activities | grep -iE "ResumedActivity" | grep -qiE "chooser|resolver"; res "Partager ouvre le menu de partage" $?
@@ -57,7 +58,6 @@ adb shell dumpsys window windows | grep -A12 "$PKG/" | grep -qE "SECURE"; res "C
 PID=$(adb shell pidof $PKG | tr -d '\r'); adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null
 ui "window.AndroidBudget.verrou(false);'ok'" >/dev/null; sleep 4; taper; ui "window.AndroidBudget.verrouille()" | grep -q false; res "Verrouillage désactivé avec le code" $?
 adb shell locksettings clear --old 1234 >/dev/null; sleep 1
-ui "location.hash='budget';'ok'" >/dev/null; sleep 2; ui "document.querySelector('.pied .b').classList.contains('reste')" | grep -q true; res "Rappel « pas encore enregistré » visible" $?
 # L'APK publié s'installe par-dessus, garde les données et n'est plus lisible par câble
 if [ -n "${2:-}" ]; then
   adb install -r "$2"; res "La version publiée s'installe par-dessus" $?
